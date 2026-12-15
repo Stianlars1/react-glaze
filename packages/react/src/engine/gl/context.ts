@@ -12,6 +12,8 @@ export interface Program {
   program: WebGLProgram;
   locations: Map<string, WebGLUniformLocation | null>;
   attributes: Map<string, number>;
+  /** Shaders of a program that failed to link, kept until the error handler has returned. */
+  failure?: { vertex: WebGLShader; fragment: WebGLShader };
 }
 
 export type ShaderErrorHandler = (gl: GL, program: WebGLProgram, vertex: WebGLShader, fragment: WebGLShader) => void;
@@ -118,6 +120,8 @@ export class Runner {
       const args = op.slice(1).map((a) => this.argument(a, current, locations));
       if (name === "useProgram") current = args[0] as WebGLProgram | null;
       call[name](...args);
+      // three checks every program it links, the environment's included.
+      if (name === "linkProgram") this.checkEnvironmentProgram(args[0] as WebGLProgram);
     });
   }
   private argument(
@@ -145,7 +149,10 @@ export class Runner {
   /** Compiles once per context, as three's WebGLProgram does (attribute 0 is bound to "position"). */
   program(key: string, vertex: string, fragment: string) {
     let info = this.programs.get(key);
-    if (info) return info;
+    if (info) {
+      if (info.failure) this.reportFailure(info);
+      return info;
+    }
     const gl = this.gl;
     const program = gl.createProgram()!;
     const vs = gl.createShader(gl.VERTEX_SHADER)!;
@@ -158,15 +165,38 @@ export class Runner {
     gl.attachShader(program, fs);
     gl.bindAttribLocation(program, 0, "position");
     gl.linkProgram(program);
-    if (gl.getProgramParameter(program, gl.LINK_STATUS) === false)
-      this.onShaderError(gl, program, vs, fs);
-    gl.deleteShader(vs);
-    gl.deleteShader(fs);
     info = { program, locations: new Map(), attributes: new Map() };
     for (const name of ["position", "normal", "uv"])
       info.attributes.set(name, gl.getAttribLocation(program, name));
+    // Cached before the error handler runs, so a handler that throws does not make every
+    // later frame compile the program again.
     this.programs.set(key, info);
+    if (gl.getProgramParameter(program, gl.LINK_STATUS) === false) {
+      info.failure = { vertex: vs, fragment: fs };
+      this.reportFailure(info);
+    } else {
+      gl.deleteShader(vs);
+      gl.deleteShader(fs);
+    }
     return info;
+  }
+  /**
+   * Like three's onFirstUse: a handler that throws (the pool) throws again on every use of the
+   * program; one that returns (the morph renderer) reports once.
+   */
+  private reportFailure(info: Program) {
+    const { vertex, fragment } = info.failure!;
+    this.onShaderError(this.gl, info.program, vertex, fragment);
+    info.failure = undefined;
+    this.gl.deleteShader(vertex);
+    this.gl.deleteShader(fragment);
+  }
+  private checkEnvironmentProgram(program: WebGLProgram) {
+    const gl = this.gl;
+    if (gl.isContextLost() || gl.getProgramParameter(program, gl.LINK_STATUS) !== false) return;
+    const shaders = gl.getAttachedShaders(program) ?? [];
+    const of = (type: number) => shaders.find((shader) => gl.getShaderParameter(shader, gl.SHADER_TYPE) === type)!;
+    this.onShaderError(gl, program, of(gl.VERTEX_SHADER), of(gl.FRAGMENT_SHADER));
   }
   use(info: Program) {
     this.gl.useProgram(info.program);
