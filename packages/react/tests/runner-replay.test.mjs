@@ -54,6 +54,26 @@ test("the environment replay uses the driver's attribute locations, like three",
   );
 });
 
+test("the environment replay looks attribute locations up in the program in use", () => {
+  // The driver swaps uv and faceIndex between programs, by link order.
+  const linked = new Map();
+  let current = null;
+  const where = (program) => (linked.get(program) % 2 ? { uv: 1, faceIndex: 2 } : { uv: 2, faceIndex: 1 });
+  const { gl } = fakeGl(16);
+  const seen = [];
+  const own = {
+    linkProgram: (program) => linked.set(program, linked.size),
+    useProgram: (program) => (current = program),
+    getAttribLocation: (program, name) => (name === "position" ? 0 : where(program)[name] ?? -1),
+    vertexAttribPointer: (index, size) => index !== 0 && seen.push([where(current), index, size]),
+  };
+  const proxy = new Proxy(own, { get: (target, name) => (name in target ? target[name] : gl[name]) });
+  new Runner({ getContext: () => proxy, addEventListener() {} }, () => {});
+  const layouts = new Set(seen.map(([at]) => JSON.stringify(at)));
+  assert.equal(layouts.size, 2, "both environment programs set up their attributes");
+  for (const [at, index, size] of seen) assert.equal(size, index === at.uv ? 2 : 1, `location ${index} in ${JSON.stringify(at)}`);
+});
+
 test("the environment replay skips an attribute the driver reports inactive, like three", () => {
   const { gl, enabled, pointers } = fakeGl(16, { position: 0, uv: 1 });
   new Runner({ getContext: () => gl, addEventListener() {} }, () => {});
