@@ -128,10 +128,12 @@ const dimension = (
       ? Math.min(max, Math.max(min, value))
       : fallback;
 /**
- * Version of shared and saved configs. Before version 2, envMapIntensity had no effect (react-glaze 0.3.0 and
- * earlier rendered it as 1), so configs without this version load it as 1: they keep the look they were saved with.
+ * Version written into shared and saved configs. Before version 2, envMapIntensity had no effect (react-glaze 0.3.0
+ * and earlier rendered it as 1), so configs older than version 2 load it as 1: they keep the look they were saved
+ * with. Raising this number does not change how version-2 configs load.
  */
 export const CONFIG_VERSION = 2;
+const ENV_MAP_INTENSITY_VERSION = 2;
 export function readInitialState(search = location.search): StudioState {
   try {
     const raw = new URLSearchParams(search).get("config");
@@ -148,7 +150,10 @@ export function readInitialState(search = location.search): StudioState {
       : "reference";
     const settings = normalizeGlassSettings({
       ...value.settings,
-      ...(value.version === CONFIG_VERSION ? {} : { envMapIntensity: 1 }),
+      ...(typeof value.version === "number" &&
+      value.version >= ENV_MAP_INTENSITY_VERSION
+        ? {}
+        : { envMapIntensity: 1 }),
       preset,
     });
     return {

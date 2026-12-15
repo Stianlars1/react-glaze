@@ -74,8 +74,14 @@ test('a configuration saved before envMapIntensity worked loads as it rendered, 
   assert.equal(legacy.exists,true);
   assert.equal(legacy.state.background,'alpine');
   assert.equal(legacy.state.settings.envMapIntensity,1);
+  saveConfig(legacy.state,storage);
+  const migrated=JSON.parse(data.get('react-glaze:playground:config:v2'));
+  assert.equal(migrated.version,2);
+  assert.equal(migrated.settings.envMapIntensity,1);
   const current={...initialState,settings:{...initialState.settings,envMapIntensity:2}};
   saveConfig(current,storage);
+  assert.equal(SAVED_CONFIG_KEY,'react-glaze:playground:config:v2');
+  assert.equal(JSON.parse(data.get(SAVED_CONFIG_KEY)).version,2);
   assert.deepEqual(readSavedConfig(storage).state,current);
   assert.equal(deleteSavedConfig(storage),null);
   assert.equal(readSavedConfig(storage).exists,false);

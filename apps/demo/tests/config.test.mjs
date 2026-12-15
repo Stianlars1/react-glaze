@@ -234,4 +234,6 @@ test("configs from before envMapIntensity worked load it as 1, the value they re
   const shared = readInitialState(searchFor(shareableState(current)));
   assert.equal(shared.settings.envMapIntensity, 0.55);
   assert.ok(componentCode(shared).includes("envMapIntensity={0.55}"));
+  const later = readInitialState(searchFor({ ...shareableState(current), version: 3 }));
+  assert.equal(later.settings.envMapIntensity, 0.55);
 });
