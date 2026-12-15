@@ -1,7 +1,8 @@
 // Turns a capture (see page.ts) into src/engine/gl/captured.ts.
 // Op encoding: [name, ...args]. A "create*" op's first argument is the id of the object it returns.
 // Arguments: "@n" GL object n, "$name" uniform location in the current program, "%n" SOURCES[n],
-// "~Type:base64" typed array; anything else is literal.
+// "~Type:base64" typed array, "#spareTextureUnit" three's spare unit (TEXTURE0 + MAX_COMBINED_TEXTURE_IMAGE_UNITS - 1
+// of the context that replays the stream); anything else is literal.
 const VARIANT_DEFINES = ["#define USE_CLEARCOAT", "#define USE_DISPERSION"];
 const GLASS_CONSTANTS = [
   "viewMatrix", "cameraPosition", "isOrthographic",
@@ -120,6 +121,13 @@ export function emit(capture) {
   };
   // The pool stream is the morph stream plus a few clears (the pool renderer auto-clears).
   const pool = capture.pool.envPool.map(op);
+  // The only device-dependent value in the stream: three binds textures it is not sampling to its last unit.
+  const TEXTURE0 = 0x84c0, spare = TEXTURE0 + capture.pool.textureUnits - 1;
+  for (const o of pool) {
+    if (o[0] !== "activeTexture") continue;
+    if (o[1] === spare) o[1] = "#spareTextureUnit";
+    else if (o[1] - TEXTURE0 > 15) throw new Error(`activeTexture unit ${o[1] - TEXTURE0} may not exist on every device`);
+  }
   const envTexture = id(capture.pool.envTexture);
   const ids2 = new Map(), id2 = (n) => (ids2.has(n) ? ids2.get(n) : (ids2.set(n, ids2.size + 1), ids2.size));
   const norm = (v) => (v && typeof v === "object" ? (Array.isArray(v) ? v.map(norm) : "o" in v || "r" in v ? { k: id2(v.o ?? v.r) } : v) : v);

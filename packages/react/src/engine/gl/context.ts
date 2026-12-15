@@ -138,6 +138,9 @@ export class Runner {
     if (typeof value !== "string") return literal(value);
     if (value[0] === "@") return this.objects.get(Number(value.slice(1))) ?? null;
     if (value[0] === "%") return SOURCES[Number(value.slice(1))];
+    // three's spare texture unit depends on the device (MAX_COMBINED_TEXTURE_IMAGE_UNITS).
+    if (value === "#spareTextureUnit")
+      return this.gl.TEXTURE0 + (this.gl.getParameter(this.gl.MAX_COMBINED_TEXTURE_IMAGE_UNITS) as number) - 1;
     if (value[0] === "$") {
       let names = locations.get(program!);
       if (!names) locations.set(program!, (names = new Map()));

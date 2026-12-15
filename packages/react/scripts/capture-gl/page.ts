@@ -158,7 +158,9 @@ function capturePool() {
     if (key === "c1d1") draw = frame;
     glass[key] = glProgram(renderer, optical.material);
   }
-  return { envPool: stream, envTexture, glass, shadow: glProgram(renderer, shadow.material), draw };
+  // three's spare texture unit (WebGLState.bindTexture without a slot) is TEXTURE0 + this - 1: device-dependent.
+  const textureUnits = gl.getParameter(gl.MAX_COMBINED_TEXTURE_IMAGE_UNITS) as number;
+  return { envPool: stream, envTexture, glass, shadow: glProgram(renderer, shadow.material), draw, textureUnits };
 }
 
 function captureMorph() {
