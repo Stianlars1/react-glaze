@@ -361,7 +361,10 @@ class Backdrop {
     if (!next.enabled) view.canvas.style.visibility = "hidden";
     if (source) this.sourceChanged();
     if (changed) this.queue.viewChanged();
-    this.visibility();
+    // Visibility and motion classification read only these source settings.
+    // Parent re-renders with new callbacks must not force a style flush
+    // through getAnimations().
+    if (source) this.visibility();
   }
   remove(view: View) {
     (view.renderer ?? pool)?.forget(view.canvas);

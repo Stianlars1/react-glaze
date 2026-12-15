@@ -162,26 +162,17 @@ function cloneCSSStyle<T extends HTMLElement>(
     targetStyle.cssText = sourceStyle.cssText;
     targetStyle.transformOrigin = sourceStyle.transformOrigin;
   } else {
-    getStyleProperties(options).forEach((name) => {
+    // Hoisted per element: this loop visits every CSS property (~400).
+    // Computed declarations never carry an !important priority.
+    const iframe = isInstanceOfElement(nativeNode, HTMLIFrameElement);
+    for (const name of getStyleProperties(options)) {
       let value = sourceStyle.getPropertyValue(name);
-      if (
-        isInstanceOfElement(nativeNode, HTMLIFrameElement) &&
-        name === "display" &&
-        value === "inline"
-      ) {
-        value = "block";
-      }
-
+      if (iframe && name === "display" && value === "inline") value = "block";
       if (name === "d" && clonedNode.getAttribute("d")) {
         value = `path(${clonedNode.getAttribute("d")})`;
       }
-
-      targetStyle.setProperty(
-        name,
-        value,
-        sourceStyle.getPropertyPriority(name),
-      );
-    });
+      targetStyle.setProperty(name, value);
+    }
   }
   preserveAutoMargins(nativeNode, sourceStyle, targetStyle);
 }
