@@ -23,6 +23,7 @@ function fakeGl({ linkFails = () => false } = {}) {
     getProgramParameter: (program) => !linkFails(program),
     deleteShader: () => count("deleteShader"),
     getAttribLocation: () => 0,
+    getExtension: (name) => (count(`getExtension:${name}`), name === "WEBGL_lose_context" ? { loseContext: () => count("loseContext") } : {}),
   };
   const gl = new Proxy(own, {
     get: (target, name) => (name in target ? target[name] : () => (count(name), { kind: String(name), id: ++id })),
@@ -43,6 +44,8 @@ test("a glass program that fails to link is compiled once and throws on every us
   assert.throws(() => runner.program("glass", "vertex", "fragment"), /compilation failed/);
   assert.throws(() => runner.program("glass", "vertex", "fragment"), /compilation failed/);
   assert.equal(calls.get("createProgram") - before, 1, "the failed program is compiled again");
+  // three deletes the shaders only after the handler returns; a throwing handler keeps them.
+  assert.equal(calls.get("deleteShader") ?? 0, 8, "only the environment stream's own shaders are deleted");
 });
 
 test("a morph program that fails to link is reported once and its shaders are deleted", () => {
@@ -66,11 +69,15 @@ test("a failed environment program reaches the shader error handler", () => {
   new Runner(canvas(gl), (_gl, program, vertex, fragment) => reports.push([program, vertex, fragment]));
   // The captured studio environment links four programs.
   assert.equal(reports.length, 4);
-  for (const [, vertex, fragment] of reports) {
+  for (const [program, vertex, fragment] of reports) {
+    assert.deepEqual(program.shaders, [vertex, fragment], "the shaders of the failed program");
     assert.equal(vertex.type, gl.VERTEX_SHADER);
     assert.equal(fragment.type, gl.FRAGMENT_SHADER);
   }
-  const { gl: failing } = fakeGl({ linkFails: () => true });
+});
+
+test("a throwing handler during the environment replay releases the new context", () => {
+  const { gl: failing, calls } = fakeGl({ linkFails: () => true });
   assert.throws(
     () =>
       new Runner(canvas(failing), () => {
@@ -78,4 +85,20 @@ test("a failed environment program reaches the shader error handler", () => {
       }),
     /compilation failed/,
   );
+  assert.equal(calls.get("loseContext"), 1);
+});
+
+test("context restoration checks the environment programs again and recompiles lazily", () => {
+  let failing = false;
+  const { gl, calls } = fakeGl({ linkFails: (program) => failing && program.shaders.length > 0 });
+  const reports = [];
+  const runner = new Runner(canvas(gl), () => reports.push(1));
+  runner.program("glass", "vertex", "fragment");
+  const compiled = calls.get("createProgram");
+  failing = true;
+  runner.initialize();
+  assert.equal(reports.length, 4, "every environment program of the restored context is checked");
+  failing = false;
+  runner.program("glass", "vertex", "fragment");
+  assert.equal(calls.get("createProgram") - compiled, 5, "four environment programs, then the glass program again");
 });

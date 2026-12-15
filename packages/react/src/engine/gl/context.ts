@@ -90,7 +90,13 @@ export class Runner {
     } as WebGLContextAttributes) as GL | null;
     if (!gl) throw new Error("Error creating WebGL context.");
     this.gl = gl;
-    this.initialize();
+    try {
+      this.initialize();
+    } catch (error) {
+      // A handler that throws (the pool's) leaves no live context behind for a later retry to pile on.
+      gl.getExtension("WEBGL_lose_context")?.loseContext();
+      throw error;
+    }
   }
 
   /** Builds the context state and the studio environment, as on creation and after context restoration. */
