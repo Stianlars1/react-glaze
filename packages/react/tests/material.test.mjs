@@ -61,7 +61,7 @@ test("glass uniforms match the values three sends for the same settings", () => 
 });
 
 // three sends scene.environmentIntensity (1) instead of material.envMapIntensity when the environment comes from
-// scene.environment, so 0.2.x ignored this setting. The runner sends the material value.
+// scene.environment, so 0.3.0 and earlier ignored this setting. The runner sends the material value.
 test("envMapIntensity reaches the shader", () => {
   for (const value of [0, 0.55, 3]) {
     const { sent, runner } = recorder();
@@ -75,7 +75,7 @@ test("envMapIntensity reaches the shader", () => {
   }
 });
 
-test("every preset keeps the intensity 0.2.x rendered", () => {
+test("every preset keeps the intensity 0.3.0 and earlier rendered", () => {
   for (const [name, preset] of Object.entries(PRESETS)) assert.equal(preset.envMapIntensity, 1, name);
 });
 
