@@ -222,3 +222,16 @@ test("landing pill JSX contains its presentation, responsive size, label and arr
   assert.match(code, /inter-600.ttf/);
   assert.match(code, /"onLeave":"hold"/);
 });
+
+test("configs from before envMapIntensity worked load it as 1, the value they rendered", () => {
+  const legacy = readInitialState(
+    searchFor({ ...initialState, preset: "quiet", settings: { ...initialState.settings, envMapIntensity: 0.55 } }),
+  );
+  assert.equal(legacy.settings.envMapIntensity, 1);
+  assert.equal(componentCode(legacy).includes("envMapIntensity"), false);
+
+  const current = { ...initialState, settings: { ...initialState.settings, envMapIntensity: 0.55 } };
+  const shared = readInitialState(searchFor(shareableState(current)));
+  assert.equal(shared.settings.envMapIntensity, 0.55);
+  assert.ok(componentCode(shared).includes("envMapIntensity={0.55}"));
+});

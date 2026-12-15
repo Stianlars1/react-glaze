@@ -127,6 +127,11 @@ const dimension = (
     : typeof value === "number" && Number.isFinite(value)
       ? Math.min(max, Math.max(min, value))
       : fallback;
+/**
+ * Version of shared and saved configs. Before version 2, envMapIntensity had no effect (react-glaze 0.3.0 and
+ * earlier rendered it as 1), so configs without this version load it as 1: they keep the look they were saved with.
+ */
+export const CONFIG_VERSION = 2;
 export function readInitialState(search = location.search): StudioState {
   try {
     const raw = new URLSearchParams(search).get("config");
@@ -141,7 +146,11 @@ export function readInitialState(search = location.search): StudioState {
     ].includes(value.preset)
       ? value.preset
       : "reference";
-    const settings = normalizeGlassSettings({ ...value.settings, preset });
+    const settings = normalizeGlassSettings({
+      ...value.settings,
+      ...(value.version === CONFIG_VERSION ? {} : { envMapIntensity: 1 }),
+      preset,
+    });
     return {
       preset,
       settings,
@@ -224,5 +233,6 @@ export function shareableState(state: StudioState) {
   return {
     ...state,
     background: state.background === "custom" ? "spectrum" : state.background,
+    version: CONFIG_VERSION,
   };
 }

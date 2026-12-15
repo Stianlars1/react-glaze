@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import type { StudioState } from "./config";
 import {
   SAVED_CONFIG_KEY,
+  LEGACY_SAVED_CONFIG_KEY,
   readSavedConfig,
   saveConfig,
   deleteSavedConfig,
@@ -19,7 +20,11 @@ export function SavedConfiguration({
   const [message, setMessage] = useState("");
   useEffect(() => {
     const refresh = (event: StorageEvent) => {
-      if (event.key === SAVED_CONFIG_KEY || event.key === null) {
+      if (
+        event.key === SAVED_CONFIG_KEY ||
+        event.key === LEGACY_SAVED_CONFIG_KEY ||
+        event.key === null
+      ) {
         setSaved(readSavedConfig());
         setMessage("");
       }

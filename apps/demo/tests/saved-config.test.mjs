@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { initialState } from '../src/components/playground/config.ts';
-import { SAVED_CONFIG_KEY, readSavedConfig, saveConfig, deleteSavedConfig, readPlaygroundState } from '../src/components/playground/saved-config.ts';
+import { SAVED_CONFIG_KEY, LEGACY_SAVED_CONFIG_KEY, readSavedConfig, saveConfig, deleteSavedConfig, readPlaygroundState } from '../src/components/playground/saved-config.ts';
 
 const fixture = () => {
   const data = new Map([['unrelated', 'keep']]);
@@ -65,4 +65,19 @@ test('denied storage and quota errors return useful failures', () => {
   const {storage}=fixture();
   assert.deepEqual(readPlaygroundState('',storage),initialState);
   assert.deepEqual(readPlaygroundState('',()=>{throw new Error('denied');}),initialState);
+});
+
+test('a configuration saved before envMapIntensity worked loads as it rendered, and delete clears it', () => {
+  const {storage,data}=fixture();
+  data.set(LEGACY_SAVED_CONFIG_KEY,JSON.stringify({...initialState,background:'alpine',settings:{...initialState.settings,envMapIntensity:0.85}}));
+  const legacy=readSavedConfig(storage);
+  assert.equal(legacy.exists,true);
+  assert.equal(legacy.state.background,'alpine');
+  assert.equal(legacy.state.settings.envMapIntensity,1);
+  const current={...initialState,settings:{...initialState.settings,envMapIntensity:2}};
+  saveConfig(current,storage);
+  assert.deepEqual(readSavedConfig(storage).state,current);
+  assert.equal(deleteSavedConfig(storage),null);
+  assert.equal(readSavedConfig(storage).exists,false);
+  assert.equal(data.has(LEGACY_SAVED_CONFIG_KEY),false);
 });
