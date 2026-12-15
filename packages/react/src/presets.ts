@@ -19,7 +19,7 @@ export const REFERENCE: Readonly<GlassSettings> = Object.freeze({
   clearcoatRoughness: 0.06,
   attenuationColor: "#b6e6e7",
   attenuationDistance: 16,
-  envMapIntensity: 0.85,
+  envMapIntensity: 1,
   exposure: 1,
   shadowOpacity: 0.16,
   maxDpr: 1.5,
@@ -44,7 +44,6 @@ export const PRESETS: Readonly<Record<GlassPreset, Readonly<GlassSettings>>> =
       thickness: 0.45,
       ior: 1.25,
       depth: 0.2,
-      envMapIntensity: 0.55,
       shadowOpacity: 0.08,
     }),
     frosted: Object.freeze({

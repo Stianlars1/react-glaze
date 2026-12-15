@@ -145,7 +145,7 @@ This adds a narrow contour accent. It does not replace the physical material, re
 | clearcoat | 1 | 0–1 |
 | clearcoatRoughness | 0.06 | 0–1 |
 | attenuationDistance | 16 | 0.1–100 |
-| envMapIntensity | 0.85 | 0–3 |
+| envMapIntensity | 1 | 0–3 |
 | exposure | 1 | 0.25–2 |
 | shadowOpacity | 0.16 | 0–0.5 |
 | maxDpr | 1.5 | 0.5–2 |
