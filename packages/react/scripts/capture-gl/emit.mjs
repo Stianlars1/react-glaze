@@ -12,9 +12,94 @@ const GLASS_CONSTANTS = [
   "envMapIntensity", "envMapRotation", "ambientLightColor", "transmissionSamplerSize",
 ];
 
+// Drops what the GLSL compiler would discard anyway: // comments, indentation, blank lines and #if branches
+// that are inactive for certain. Driver macros (GL_*, __*) and the per-variant defines stay unresolved, so
+// their branches are kept with their directives. #define lines in live code are all kept.
+const UNRESOLVED = new Set(["USE_CLEARCOAT", "USE_DISPERSION"]);
+const UNKNOWN = Symbol("unknown");
+export function shrink(source) {
+  const macros = new Map();
+  const unknown = (name) => UNRESOLVED.has(name) || /^(GL_|__)/.test(name) || macros.get(name) === UNKNOWN;
+  const evaluate = (expression) => {
+    let open = false;
+    const js = expression
+      .replace(/defined\s*\(\s*(\w+)\s*\)|defined\s+(\w+)/g, (_, a, b) => {
+        const name = a ?? b;
+        if (unknown(name)) open = true;
+        return macros.has(name) ? "1" : "0";
+      })
+      .replace(/\b[A-Za-z_]\w*\b/g, (name) => {
+        if (unknown(name)) open = true;
+        const value = macros.get(name);
+        if (value === undefined) return "0";
+        if (!/^-?\d+$/.test(value)) open = true;
+        return value;
+      });
+    if (open) return UNKNOWN;
+    if (!/^[\d\s()!&|<>=+-]*$/.test(js)) throw new Error(`cannot evaluate #if ${expression}`);
+    return Boolean(Function(`return (${js});`)());
+  };
+  // Frame: { kept } for a conditional emitted as is; otherwise { active, taken } for one resolved here.
+  const stack = [], out = [];
+  const live = () => stack.every((f) => f.kept || f.active);
+  const certain = () => stack.every((f) => !f.kept);
+  for (const raw of source.split("\n")) {
+    const line = raw.replace(/\/\/.*$/, "").trim();
+    const directive = /^#\s*(\w+)\s*(.*)$/.exec(line);
+    const name = directive?.[1], rest = directive?.[2] ?? "";
+    if (name === "if" || name === "ifdef" || name === "ifndef") {
+      if (!live()) {
+        stack.push({ active: false, taken: true });
+        continue;
+      }
+      const value = name === "if" ? evaluate(rest) : name === "ifdef" ? evaluate(`defined(${rest})`) : evaluate(`!defined(${rest})`);
+      if (value === UNKNOWN) {
+        stack.push({ kept: true });
+        out.push(line);
+      } else stack.push({ active: value, taken: value });
+      continue;
+    }
+    if (name === "elif" || name === "else" || name === "endif") {
+      const frame = stack.at(-1);
+      if (!frame) throw new Error(`unbalanced #${name}`);
+      if (name === "endif") stack.pop();
+      if (frame.kept) {
+        out.push(line);
+        continue;
+      }
+      if (name === "endif") continue;
+      stack.pop();
+      const outer = live();
+      stack.push(frame);
+      if (!outer || frame.taken) {
+        frame.active = false;
+        continue;
+      }
+      const value = name === "else" ? true : evaluate(rest);
+      if (value === UNKNOWN) {
+        // Earlier branches were inactive and dropped: this branch opens a kept conditional of its own.
+        stack[stack.length - 1] = { kept: true };
+        out.push(`#if ${rest}`);
+      } else frame.active = frame.taken = value;
+      continue;
+    }
+    if (!live()) continue;
+    if (name === "define" || name === "undef") {
+      const [, macro, value = ""] = /^(\w+)\s*(.*)$/.exec(rest);
+      if (name === "undef") macros.delete(macro);
+      else macros.set(macro, certain() ? value.trim() : UNKNOWN);
+      if (!certain() && name === "undef") macros.set(macro, UNKNOWN);
+    }
+    if (line) out.push(line);
+  }
+  if (stack.length) throw new Error("unterminated #if");
+  return out.join("\n");
+}
+
 export function emit(capture) {
   const sources = [], sourceIndex = new Map();
   const src = (s) => {
+    s = shrink(s);
     if (!sourceIndex.has(s)) sourceIndex.set(s, sources.push(s) - 1);
     return sourceIndex.get(s);
   };
@@ -60,7 +145,12 @@ export function emit(capture) {
       if (family[key].fragment !== expected || family[key].vertex !== base.vertex)
         throw new Error(`variant ${key} differs from the template by more than its defines`);
     }
-    return { vertex: src(base.vertex), fragment: src(base.fragment) };
+    const result = { vertex: src(base.vertex), fragment: src(base.fragment) };
+    // The runtime derives the variants by dropping these lines from the template.
+    for (const define of VARIANT_DEFINES)
+      if (sources[result.fragment].split("\n").filter((l) => l === define).length !== 1)
+        throw new Error(`template must contain "${define}" exactly once`);
+    return result;
   };
   const program = (p) => ({ vertex: src(p.vertex), fragment: src(p.fragment) });
   const uniforms = (draw, names) => {

@@ -69,9 +69,6 @@ importers:
       html-to-image:
         specifier: 1.11.13
         version: 1.11.13
-      three:
-        specifier: 0.185.1
-        version: 0.185.1
     devDependencies:
       esbuild:
         specifier: 0.25.12
@@ -85,6 +82,9 @@ importers:
       react-dom:
         specifier: 19.2.8
         version: 19.2.8(react@19.2.8)
+      three:
+        specifier: 0.185.1
+        version: 0.185.1
 
 packages:
 
