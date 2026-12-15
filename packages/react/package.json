@@ -26,8 +26,8 @@
     "react": "^19.0.0"
   },
   "dependencies": {
-    "three": "0.185.1",
-    "html-to-image": "1.11.13"
+    "html-to-image": "1.11.13",
+    "three": "0.185.1"
   },
   "repository": {
     "type": "git",
@@ -52,6 +52,8 @@
     "registry": "https://registry.npmjs.org/"
   },
   "devDependencies": {
+    "esbuild": "0.25.12",
+    "playwright-core": "1.66.0",
     "react": "19.2.8",
     "react-dom": "19.2.8"
   }

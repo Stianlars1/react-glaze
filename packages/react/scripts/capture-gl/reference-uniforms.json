@@ -1,0 +1,486 @@
+{
+ "glass": {
+  "projectionMatrix": [
+   "uniformMatrix4fv",
+   false,
+   "~Float32Array:AAAAPwAAAAAAAAAAAAAAAAAAAAAAAAA/AAAAAAAAAAAAAAAAAAAAAG79iL0AAAAAAAAAgAAAAIAv24C/AACAPw=="
+  ],
+  "viewMatrix": [
+   "uniformMatrix4fv",
+   false,
+   "~Float32Array:AACAPwAAAAAAAAAAAAAAAAAAAAAAAIA/AAAAAAAAAAAAAAAAAAAAAAAAgD8AAAAAAAAAAAAAAAAAAEDBAACAPw=="
+  ],
+  "cameraPosition": [
+   "uniform3f",
+   0,
+   0,
+   12
+  ],
+  "isOrthographic": [
+   "uniform1i",
+   true
+  ],
+  "toneMappingExposure": [
+   "uniform1f",
+   1
+  ],
+  "directionalLights[0].direction": [
+   "uniform3f",
+   -0.3585685828003181,
+   0.7171371656006362,
+   0.5976143046671968
+  ],
+  "directionalLights[0].color": [
+   "uniform3f",
+   2.4,
+   2.2528457482956084,
+   2.0324957556156136
+  ],
+  "directionalLights[1].direction": [
+   "uniform3f",
+   0.8728715609439696,
+   0.2182178902359924,
+   -0.4364357804719848
+  ],
+  "directionalLights[1].color": [
+   "uniform3f",
+   0.33960495803265583,
+   0.46577110879283384,
+   0.6814117032784646
+  ],
+  "hemisphereLights[0].direction": [
+   "uniform3f",
+   0,
+   1,
+   0
+  ],
+  "hemisphereLights[0].skyColor": [
+   "uniform3f",
+   0.29142613973998965,
+   0.34223556032908,
+   0.4051682241153377
+  ],
+  "hemisphereLights[0].groundColor": [
+   "uniform3f",
+   0.006718443211807441,
+   0.008911984355963744,
+   0.013396333888297123
+  ],
+  "liquidUv": [
+   "uniform4f",
+   0,
+   0,
+   1,
+   1
+  ],
+  "liquidSize": [
+   "uniform2f",
+   64,
+   48
+  ],
+  "liquidReference": [
+   "uniform1f",
+   0
+  ],
+  "liquidSceneOffset": [
+   "uniform2f",
+   0,
+   0
+  ],
+  "liquidResponsive": [
+   "uniform1f",
+   0
+  ],
+  "diffuse": [
+   "uniform3f",
+   1,
+   1,
+   1
+  ],
+  "emissive": [
+   "uniform3f",
+   0,
+   0,
+   0
+  ],
+  "roughness": [
+   "uniform1f",
+   0.015
+  ],
+  "metalness": [
+   "uniform1f",
+   0
+  ],
+  "opacity": [
+   "uniform1f",
+   1
+  ],
+  "ior": [
+   "uniform1f",
+   1.48
+  ],
+  "specularIntensity": [
+   "uniform1f",
+   1
+  ],
+  "specularColor": [
+   "uniform3f",
+   1,
+   1,
+   1
+  ],
+  "clearcoat": [
+   "uniform1f",
+   1
+  ],
+  "clearcoatRoughness": [
+   "uniform1f",
+   0.06
+  ],
+  "dispersion": [
+   "uniform1f",
+   0.028
+  ],
+  "envMapIntensity": [
+   "uniform1f",
+   1
+  ],
+  "envMapRotation": [
+   "uniformMatrix3fv",
+   false,
+   "~Float32Array:AACAPwAAAIAAAAAAAAAAAAAAgD8AAACAAAAAAAAAAAAAAIA/"
+  ],
+  "ambientLightColor": [
+   "uniform3fv",
+   [
+    0,
+    0,
+    0
+   ]
+  ],
+  "transmission": [
+   "uniform1f",
+   1
+  ],
+  "thickness": [
+   "uniform1f",
+   1.25
+  ],
+  "attenuationDistance": [
+   "uniform1f",
+   16
+  ],
+  "attenuationColor": [
+   "uniform3f",
+   0.46778379610254284,
+   0.7912979403281551,
+   0.7991027380100881
+  ],
+  "transmissionSamplerSize": [
+   "uniform2f",
+   0,
+   0
+  ],
+  "liquidBackdrop": [
+   "uniform1i",
+   0
+  ],
+  "envMap": [
+   "uniform1i",
+   1
+  ],
+  "dfgLUT": [
+   "uniform1i",
+   2
+  ],
+  "modelViewMatrix": [
+   "uniformMatrix4fv",
+   false,
+   "~Float32Array:AACAPwAAAAAAAAAAAAAAAAAAAAAAAIA/AAAAAAAAAAAAAAAAAAAAAAAAgD8AAAAAAAAAAAAAAABI4TrBAACAPw=="
+  ],
+  "normalMatrix": [
+   "uniformMatrix3fv",
+   false,
+   "~Float32Array:AACAPwAAAAAAAAAAAAAAAAAAgD8AAAAAAAAAAAAAAAAAAIA/"
+  ],
+  "modelMatrix": [
+   "uniformMatrix4fv",
+   false,
+   "~Float32Array:AACAPwAAAAAAAAAAAAAAAAAAAAAAAIA/AAAAAAAAAAAAAAAAAAAAAAAAgD8AAAAAAAAAAAAAAAAK16M+AACAPw=="
+  ],
+  "mapTransform": [
+   "uniformMatrix3fv",
+   false,
+   "~Float32Array:AACAPwAAAIAAAAAAAAAAAAAAgD8AAAAAAAAAAAAAAAAAAIA/"
+  ],
+  "map": [
+   "uniform1i",
+   0
+  ]
+ },
+ "morph": {
+  "projectionMatrix": [
+   "uniformMatrix4fv",
+   false,
+   "~Float32Array:0LJpPwAAAAAAAAAAAAAAAAAAAADQsuk/AAAAAAAAAAAAAAAAAAAAADNQTb0AAAAAAAAAgAAAAIBApIC/AACAPw=="
+  ],
+  "uSize": [
+   "uniform2f",
+   200,
+   100
+  ],
+  "uShapes[0]": [
+   "uniform4fv",
+   "~Float32Array:AADIQgAASEIAAKBCAAAgQgAAAAAAAAAAAAAAAAAAgD8AAAAAAAAAAAAAAAAAAIA/AAAAAAAAAAAAAAAAAACAPwAAAAAAAAAAAAAAAAAAgD8AAAAAAAAAAAAAAAAAAIA/AAAAAAAAAAAAAAAAAACAPwAAAAAAAAAAAAAAAAAAgD8="
+  ],
+  "uRadii[0]": [
+   "uniform1fv",
+   [
+    20,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ]
+  ],
+  "uCount": [
+   "uniform1i",
+   1
+  ],
+  "uBridge": [
+   "uniform1f",
+   22
+  ],
+  "uShadowOpacity": [
+   "uniform1f",
+   0.16
+  ],
+  "modelViewMatrix": [
+   "uniformMatrix4fv",
+   false,
+   "~Float32Array:AACAPwAAAAAAAAAAAAAAAAAAAAAAAIA/AAAAAAAAAAAAAAAAAAAAAAAAgD8AAAAAAAAAAAAAAAAAAEjBAACAPw=="
+  ],
+  "viewMatrix": [
+   "uniformMatrix4fv",
+   false,
+   "~Float32Array:AACAPwAAAAAAAAAAAAAAAAAAAAAAAIA/AAAAAAAAAAAAAAAAAAAAAAAAgD8AAAAAAAAAAAAAAAAAAEDBAACAPw=="
+  ],
+  "cameraPosition": [
+   "uniform3f",
+   0,
+   0,
+   12
+  ],
+  "isOrthographic": [
+   "uniform1i",
+   true
+  ],
+  "toneMappingExposure": [
+   "uniform1f",
+   1
+  ],
+  "directionalLights[0].direction": [
+   "uniform3f",
+   -0.3585685828003181,
+   0.7171371656006362,
+   0.5976143046671968
+  ],
+  "directionalLights[0].color": [
+   "uniform3f",
+   2.4,
+   2.2528457482956084,
+   2.0324957556156136
+  ],
+  "directionalLights[1].direction": [
+   "uniform3f",
+   0.8728715609439696,
+   0.2182178902359924,
+   -0.4364357804719848
+  ],
+  "directionalLights[1].color": [
+   "uniform3f",
+   0.33960495803265583,
+   0.46577110879283384,
+   0.6814117032784646
+  ],
+  "hemisphereLights[0].direction": [
+   "uniform3f",
+   0,
+   1,
+   0
+  ],
+  "hemisphereLights[0].skyColor": [
+   "uniform3f",
+   0.29142613973998965,
+   0.34223556032908,
+   0.4051682241153377
+  ],
+  "hemisphereLights[0].groundColor": [
+   "uniform3f",
+   0.006718443211807441,
+   0.008911984355963744,
+   0.013396333888297123
+  ],
+  "uDepth": [
+   "uniform1f",
+   0.44
+  ],
+  "uRim": [
+   "uniform1f",
+   0.95
+  ],
+  "uLight": [
+   "uniform2f",
+   -0.707,
+   0.707
+  ],
+  "uFlat": [
+   "uniform1f",
+   0
+  ],
+  "uBodyLens": [
+   "uniform1f",
+   1
+  ],
+  "liquidUv": [
+   "uniform4f",
+   0,
+   0,
+   1,
+   1
+  ],
+  "liquidSize": [
+   "uniform2f",
+   64,
+   48
+  ],
+  "liquidReference": [
+   "uniform1f",
+   0
+  ],
+  "liquidSceneOffset": [
+   "uniform2f",
+   0,
+   0
+  ],
+  "liquidResponsive": [
+   "uniform1f",
+   0
+  ],
+  "diffuse": [
+   "uniform3f",
+   1,
+   1,
+   1
+  ],
+  "emissive": [
+   "uniform3f",
+   0,
+   0,
+   0
+  ],
+  "roughness": [
+   "uniform1f",
+   0.015
+  ],
+  "metalness": [
+   "uniform1f",
+   0
+  ],
+  "opacity": [
+   "uniform1f",
+   1
+  ],
+  "ior": [
+   "uniform1f",
+   1.48
+  ],
+  "specularIntensity": [
+   "uniform1f",
+   1
+  ],
+  "specularColor": [
+   "uniform3f",
+   1,
+   1,
+   1
+  ],
+  "clearcoat": [
+   "uniform1f",
+   1
+  ],
+  "clearcoatRoughness": [
+   "uniform1f",
+   0.06
+  ],
+  "dispersion": [
+   "uniform1f",
+   0.028
+  ],
+  "envMapIntensity": [
+   "uniform1f",
+   1
+  ],
+  "envMapRotation": [
+   "uniformMatrix3fv",
+   false,
+   "~Float32Array:AACAPwAAAIAAAAAAAAAAAAAAgD8AAACAAAAAAAAAAAAAAIA/"
+  ],
+  "ambientLightColor": [
+   "uniform3fv",
+   [
+    0,
+    0,
+    0
+   ]
+  ],
+  "transmission": [
+   "uniform1f",
+   1
+  ],
+  "thickness": [
+   "uniform1f",
+   1.25
+  ],
+  "attenuationDistance": [
+   "uniform1f",
+   16
+  ],
+  "attenuationColor": [
+   "uniform3f",
+   0.46778379610254284,
+   0.7912979403281551,
+   0.7991027380100881
+  ],
+  "transmissionSamplerSize": [
+   "uniform2f",
+   0,
+   0
+  ],
+  "liquidBackdrop": [
+   "uniform1i",
+   0
+  ],
+  "envMap": [
+   "uniform1i",
+   1
+  ],
+  "dfgLUT": [
+   "uniform1i",
+   2
+  ],
+  "normalMatrix": [
+   "uniformMatrix3fv",
+   false,
+   "~Float32Array:AACAPwAAAAAAAAAAAAAAAAAAgD8AAAAAAAAAAAAAAAAAAIA/"
+  ],
+  "modelMatrix": [
+   "uniformMatrix4fv",
+   false,
+   "~Float32Array:AACAPwAAAAAAAAAAAAAAAAAAAAAAAIA/AAAAAAAAAAAAAAAAAAAAAAAAgD8AAAAAAAAAAAAAAABTBSM/AACAPw=="
+  ]
+ }
+}
