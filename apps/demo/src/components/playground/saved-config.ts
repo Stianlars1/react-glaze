@@ -1,7 +1,9 @@
 import { readInitialState, shareableState } from './config.ts';
 import type { StudioState } from './config.ts';
 
-export const SAVED_CONFIG_KEY = 'react-glaze:playground:config:v1';
+export const SAVED_CONFIG_KEY = 'react-glaze:playground:config:v2';
+/** Saved before CONFIG_VERSION 2; read when there is no newer save, and loaded as a legacy config. */
+export const LEGACY_SAVED_CONFIG_KEY = 'react-glaze:playground:config:v1';
 type StorageAccess = () => Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
 const browserStorage: StorageAccess = () => window.localStorage;
 export interface SavedConfig {
@@ -12,7 +14,7 @@ export interface SavedConfig {
 
 export function readSavedConfig(storage: StorageAccess = browserStorage): SavedConfig {
   try {
-    const raw = storage().getItem(SAVED_CONFIG_KEY);
+    const raw = storage().getItem(SAVED_CONFIG_KEY) ?? storage().getItem(LEGACY_SAVED_CONFIG_KEY);
     if (raw === null) return { state: null, exists: false, error: null };
     const value = JSON.parse(raw);
     if (!value || typeof value !== 'object' || Array.isArray(value) ||
@@ -37,6 +39,7 @@ export function saveConfig(state: StudioState, storage: StorageAccess = browserS
 export function deleteSavedConfig(storage: StorageAccess = browserStorage): string | null {
   try {
     storage().removeItem(SAVED_CONFIG_KEY);
+    storage().removeItem(LEGACY_SAVED_CONFIG_KEY);
     return null;
   } catch {
     return 'Could not delete the saved configuration. Browser storage may be unavailable.';

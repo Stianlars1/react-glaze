@@ -7,7 +7,7 @@ import { CanvasTexture } from "../dist/engine/gl/texture.js";
 import { compose, invert4, orthographic } from "../dist/engine/gl/math.js";
 import { objectUniforms, physicalUniforms } from "../dist/engine/gl/physical.js";
 import { literal } from "../dist/engine/gl/context.js";
-import { REFERENCE } from "../dist/presets.js";
+import { PRESETS, REFERENCE, resolveSettings } from "../dist/presets.js";
 
 // Every uniform of one glass draw recorded from three@0.185.1 by scripts/capture-gl (a sphere at z 0.32,
 // camera -2..2, a 64x48 source, REFERENCE settings). The runner must send the same float32 values.
@@ -58,6 +58,25 @@ test("glass uniforms match the values three sends for the same settings", () => 
     assert.ok(sent.has(name), `${name} is not set`);
     assert.deepEqual(sent.get(name).map(float32), expected.map(float32), name);
   }
+});
+
+// three sends scene.environmentIntensity (1) instead of material.envMapIntensity when the environment comes from
+// scene.environment, so 0.3.0 and earlier ignored this setting. The runner sends the material value.
+test("envMapIntensity reaches the shader", () => {
+  for (const value of [0, 0.55, 3]) {
+    const { sent, runner } = recorder();
+    const settings = resolveSettings({ envMapIntensity: value }),
+      material = createMaterial(),
+      optical = createOpticalMaterial();
+    updateMaterial(material, settings);
+    optical.update(new CanvasTexture({ width: 64, height: 48 }, "srgb"), settings, 0, 0);
+    physicalUniforms(runner, null, material, optical.uniforms, settings.exposure);
+    assert.deepEqual(sent.get("envMapIntensity"), ["uniform1f", value]);
+  }
+});
+
+test("every preset keeps the intensity 0.3.0 and earlier rendered", () => {
+  for (const [name, preset] of Object.entries(PRESETS)) assert.equal(preset.envMapIntensity, 1, name);
 });
 
 test("canvas textures count versions like three and release every context once", () => {

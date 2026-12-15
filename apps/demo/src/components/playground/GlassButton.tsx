@@ -15,7 +15,6 @@ const controlMaterial = {
   roughness: 0.04,
   attenuationColor: "#ffffff",
   dispersion: 0,
-  envMapIntensity: 0.65,
   shadowOpacity: 0.08,
   maxDpr: 1.5,
   rimLight: { mode: "static", strength: 0.3, width: 0.8 },

@@ -41,6 +41,7 @@ export function physicalUniforms(
   exposure: number,
 ) {
   for (const [name, value] of Object.entries(GLASS_CONSTANTS)) runner.captured(program, name, value);
+  runner.f1(program, "envMapIntensity", material.envMapIntensity);
   runner.f1(program, "toneMappingExposure", exposure);
   runner.f4(program, "liquidUv", ...optical.liquidUv);
   runner.f2(program, "liquidSize", ...optical.liquidSize);

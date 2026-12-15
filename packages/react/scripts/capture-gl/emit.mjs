@@ -11,7 +11,9 @@ const GLASS_CONSTANTS = [
   "directionalLights[1].direction", "directionalLights[1].color",
   "hemisphereLights[0].direction", "hemisphereLights[0].skyColor", "hemisphereLights[0].groundColor",
   "emissive", "metalness", "opacity", "specularIntensity", "specularColor",
-  "envMapIntensity", "envMapRotation", "ambientLightColor", "transmissionSamplerSize",
+  // envMapIntensity is not constant: the runner sends material.envMapIntensity (three always sent
+  // scene.environmentIntensity, 1, for an environment from scene.environment, so the setting had no effect).
+  "envMapRotation", "ambientLightColor", "transmissionSamplerSize",
 ];
 
 // Drops what the GLSL compiler would discard anyway: // comments, indentation, blank lines and #if branches
