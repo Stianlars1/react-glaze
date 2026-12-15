@@ -1,4 +1,4 @@
-import { BoxGeometry } from "three";
+import { boxGeometry } from "./gl/geometry.js";
 import type { GlassSettings } from "../types.js";
 import type { CornerRadii } from "./radii.js";
 import { sweepBevel } from "./sweep.js";
@@ -25,7 +25,7 @@ export function createCornerGeometry(
       )
     : 0;
   if (!(boundedBevel > 0))
-    return new BoxGeometry(worldWidth, worldHeight, settings.depth * 0.8);
+    return boxGeometry(worldWidth, worldHeight, settings.depth * 0.8);
   const contour: ContourPoint[] = [];
   const add = (point: ContourPoint) => {
     const previous = contour.at(-1);

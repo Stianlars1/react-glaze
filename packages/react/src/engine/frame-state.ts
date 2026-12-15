@@ -1,4 +1,4 @@
-import type { CanvasTexture } from "three";
+import type { CanvasTexture } from "./gl/texture.js";
 import type { GlassSettings } from "../types.js";
 
 // Describes one successfully presented image, not the shared renderer's

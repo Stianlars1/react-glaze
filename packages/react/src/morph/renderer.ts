@@ -1,6 +1,6 @@
 import * as THREE from "three";
-import { createOpticalMaterial } from "../engine/sampling.js";
-import { environment, addLights, updateMaterial } from "../engine/material.js";
+import { createOpticalMaterial } from "./legacy-sampling.js";
+import { environment, addLights, updateMaterial } from "./legacy-material.js";
 import type { GlassSettings } from "../types.js";
 import { boundedPixelRatio } from "../engine/resolution.js";
 import { FIELD_GLSL } from "./field.js";

@@ -1,11 +1,11 @@
 import { resolveRadii, isFullEllipse } from "./radii.js";
-import * as THREE from "three";
-import {
-  environment,
-  addLights,
-  createShadow,
-  updateMaterial,
-} from "./material.js";
+import { createMaterial, createShadow, updateMaterial } from "./material.js";
+import { Runner } from "./gl/context.js";
+import { GLASS, GLASS_SHADOW, SOURCES } from "./gl/captured.js";
+import { compose, invert4, orthographic, type Vec3 } from "./gl/math.js";
+import { objectUniforms, physicalProgram, physicalUniforms } from "./gl/physical.js";
+import type { CanvasTexture } from "./gl/texture.js";
+import type { Geometry } from "./gl/geometry.js";
 import { WORLD_WIDTH } from "./geometry.js";
 import { GeometryCache, layoutDimension } from "./geometry-cache.js";
 import { createOpticalMaterial } from "./sampling.js";
@@ -28,15 +28,13 @@ interface PoolCallbacks {
   onError: (error: Error) => void;
 }
 export class RendererPool {
-  private renderer: THREE.WebGLRenderer;
-  private scene = new THREE.Scene();
-  private camera = new THREE.OrthographicCamera(-2, 2, 2, -2, 0.1, 30);
+  private runner: Runner;
+  // The camera sits at z = 12 looking down -z (OrthographicCamera, near 0.1, far 30).
+  private view = invert4(compose({ x: 0, y: 0, z: 12 }, { x: 0, y: 0, z: 0 }, { x: 1, y: 1, z: 1 }));
   private optical = createOpticalMaterial();
-  private material = this.optical.material;
-  private mesh = new THREE.Mesh(new THREE.BufferGeometry(), this.material);
+  private material = createMaterial();
   private shadow = createShadow();
   private geometries = new GeometryCache();
-  private env: THREE.WebGLRenderTarget;
   private abort = new AbortController();
   private disposed = false;
   private contextLost = false;
@@ -45,57 +43,34 @@ export class RendererPool {
   private frames = new WeakMap<HTMLCanvasElement, FrameState>();
   constructor(
     private callbacks: PoolCallbacks,
-    canvas?: HTMLCanvasElement,
+    canvas: HTMLCanvasElement = document.createElement("canvas"),
   ) {
-    this.renderer = new THREE.WebGLRenderer({
-      canvas,
-      alpha: true,
-      antialias: true,
-      powerPreference: "default",
-    });
-    this.mesh.geometry.dispose();
-    this.renderer.setClearColor(0, 0);
-    this.renderer.outputColorSpace = THREE.SRGBColorSpace;
-    this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.debug.onShaderError = () => {
+    this.runner = new Runner(canvas, () => {
       throw new Error("LiquidGlass shader compilation failed");
-    };
-    this.camera.position.z = 12;
-    this.env = environment(this.renderer);
-    this.scene.environment = this.env.texture;
-    this.mesh.position.z = 0.32;
-    this.shadow.position.set(0.04, -0.05, -0.52);
-    this.scene.add(this.mesh, this.shadow);
-    addLights(this.scene);
+    });
+    this.shadow.position = { x: 0.04, y: -0.05, z: -0.52 };
     const options = { signal: this.abort.signal };
-    this.renderer.domElement.addEventListener(
+    canvas.addEventListener(
       "webglcontextlost",
       (event) => {
         event.preventDefault();
         this.contextLost = true;
         this.frames = new WeakMap();
-        // Release listeners/handles while the old context is lost. Disposing
-        // old render targets after restoration is invalid in WebKit.
-        this.env.dispose();
+        // Release handles while the old context is lost; the runner forgets the
+        // rest on restoration without deleting objects of the lost context.
         this.geometries.dispose();
-        this.material.dispose();
-        this.shadow.geometry.dispose();
-        this.shadow.material.map?.dispose();
-        this.shadow.material.dispose();
         this.callbacks.onContextLost();
       },
       options,
     );
-    // Three restores its GL state first. Render-target contents (the studio
-    // environment) must be regenerated; ordinary textures upload again lazily.
-    this.renderer.domElement.addEventListener(
+    // The studio environment is rebuilt from the captured stream; programs,
+    // buffers and textures are created again lazily.
+    canvas.addEventListener(
       "webglcontextrestored",
       () => {
         if (this.disposed) return;
         try {
-          this.env = environment(this.renderer);
-          this.scene.environment = this.env.texture;
-          this.material.needsUpdate = true;
+          this.runner.initialize();
           this.bufferWidth = this.bufferHeight = 0;
           this.frames = new WeakMap();
           this.contextLost = false;
@@ -116,7 +91,7 @@ export class RendererPool {
     host: HTMLElement,
     canvas: HTMLCanvasElement,
     root: HTMLElement,
-    texture: THREE.CanvasTexture,
+    texture: CanvasTexture,
     s: GlassSettings,
   ) {
     if (this.disposed || this.contextLost) return;
@@ -220,7 +195,7 @@ export class RendererPool {
     // A failed draw/copy can clear the previous output. Only successful
     // presentation below may make this destination reusable again.
     this.forget(canvas);
-    const direct = canvas === this.renderer.domElement;
+    const direct = canvas === this.runner.canvas;
     const buffer = direct
       ? { width, height }
       : drawingBufferSize(this.bufferWidth, this.bufferHeight, width, height);
@@ -228,41 +203,37 @@ export class RendererPool {
       buffer.width !== this.bufferWidth ||
       buffer.height !== this.bufferHeight
     ) {
-      this.renderer.setDrawingBufferSize(buffer.width, buffer.height, 1);
+      // three's setDrawingBufferSize(width, height, 1).
+      this.runner.canvas.width = Math.floor(buffer.width);
+      this.runner.canvas.height = Math.floor(buffer.height);
       this.bufferWidth = buffer.width;
       this.bufferHeight = buffer.height;
     }
-    this.renderer.setViewport(0, 0, width, height);
-    this.renderer.setScissor(0, 0, width, height);
-    this.renderer.setScissorTest(true);
-    this.renderer.toneMappingExposure = s.exposure;
-    this.camera.left = -worldWidth / 2 - pad * unit;
-    this.camera.right = -this.camera.left;
-    this.camera.top = worldH / 2 + pad * unit;
-    this.camera.bottom = -this.camera.top;
-    this.camera.updateProjectionMatrix();
-    this.mesh.geometry = this.geometries.get(
+    const left = -worldWidth / 2 - pad * unit,
+      top = worldH / 2 + pad * unit;
+    const projection = orthographic(left, -left, top, -top, 0.1, 30);
+    const geometry = this.geometries.get(
       rect.width,
       rect.height,
       s,
       s.shape === "lens" ? undefined : radii,
     );
-    if (sourceLens)
-      this.mesh.scale.set(
-        lensScaleX,
-        (lensScaleX * layoutHeight) / layoutWidth,
-        s.depth,
-      );
-    else this.mesh.scale.set(1, 1, 1);
-    this.mesh.rotation.z = s.shape === "lens" ? -0.1 : 0;
+    const meshScale = sourceLens
+      ? {
+          x: lensScaleX,
+          y: (lensScaleX * layoutHeight) / layoutWidth,
+          z: s.depth,
+        }
+      : { x: 1, y: 1, z: 1 };
+    const meshRotation = { x: 0, y: 0, z: s.shape === "lens" ? -0.1 : 0 };
     updateMaterial(this.material, s);
-    this.shadow.material.opacity = s.shadowOpacity;
+    this.shadow.opacity = s.shadowOpacity;
     if (s.optics === "reference" && s.shape === "lens") {
-      this.shadow.scale.set(3.8, 3.8, 1);
-      this.shadow.position.set(0.11, -0.13, -0.52);
+      this.shadow.scale = { x: 3.8, y: 3.8, z: 1 };
+      this.shadow.position = { x: 0.11, y: -0.13, z: -0.52 };
     } else {
-      this.shadow.scale.set(WORLD_WIDTH * 1.15, worldH * 1.2, 1);
-      this.shadow.position.set(0.04, -0.05, -0.52);
+      this.shadow.scale = { x: WORLD_WIDTH * 1.15, y: worldH * 1.2, z: 1 };
+      this.shadow.position = { x: 0.04, y: -0.05, z: -0.52 };
     }
     texture.repeat.set(repeatX, repeatY);
     texture.offset.set(offsetX, offsetY);
@@ -273,7 +244,11 @@ export class RendererPool {
     if (canvas.width !== width) canvas.width = width;
     if (canvas.height !== height) canvas.height = height;
     const start = performance.now();
-    this.renderer.render(this.scene, this.camera);
+    this.render(width, height, projection, geometry, {
+      position: { x: 0, y: 0, z: 0.32 },
+      rotation: meshRotation,
+      scale: meshScale,
+    }, s.exposure);
     const renderMs = performance.now() - start;
     if (direct) {
       canvas.style.visibility = "visible";
@@ -295,7 +270,7 @@ export class RendererPool {
     context.clearRect(0, 0, width, height);
     // WebGL's viewport starts at the bottom; Canvas 2D's image starts at the top.
     context.drawImage(
-      this.renderer.domElement,
+      this.runner.canvas,
       0,
       this.bufferHeight - height,
       width,
@@ -323,18 +298,64 @@ export class RendererPool {
   forget(canvas: HTMLCanvasElement) {
     this.frames.delete(canvas);
   }
+  // One frame as three's render() draws it: auto-clear, the opaque glass, then the blended shadow.
+  private render(
+    width: number,
+    height: number,
+    projection: number[],
+    geometry: Geometry,
+    mesh: { position: Vec3; rotation: Vec3; scale: Vec3 },
+    exposure: number,
+  ) {
+    const { runner } = this,
+      gl = runner.gl;
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.viewport(0, 0, width, height);
+    gl.scissor(0, 0, width, height);
+    gl.enable(gl.SCISSOR_TEST);
+    runner.clear();
+    const glass = physicalProgram(runner, "glass", GLASS, this.material);
+    runner.use(glass);
+    runner.state(false, true);
+    runner.m4(glass, "projectionMatrix", projection);
+    physicalUniforms(runner, glass, this.material, this.optical.uniforms, exposure);
+    objectUniforms(
+      runner,
+      glass,
+      this.view,
+      compose(mesh.position, mesh.rotation, mesh.scale),
+    );
+    runner.draw(glass, geometry);
+    const shadow = runner.program(
+      "glass-shadow",
+      SOURCES[GLASS_SHADOW.vertex],
+      SOURCES[GLASS_SHADOW.fragment],
+    );
+    runner.use(shadow);
+    runner.state(true, false);
+    runner.m4(shadow, "projectionMatrix", projection);
+    // Texture.matrix for offset 0, repeat 1, rotation 0 (Matrix3.setUvTransform).
+    runner.m3(shadow, "mapTransform", [1, -0, 0, 0, 1, 0, 0, 0, 1]);
+    runner.f3(shadow, "diffuse", 1, 1, 1);
+    runner.f1(shadow, "opacity", this.shadow.opacity);
+    runner.i1(shadow, "map", 0);
+    runner.bindTexture(0, this.shadow.texture);
+    objectUniforms(
+      runner,
+      shadow,
+      this.view,
+      compose(this.shadow.position, { x: 0, y: 0, z: 0 }, this.shadow.scale),
+      false,
+    );
+    runner.draw(shadow, this.shadow.geometry);
+  }
   dispose() {
     if (this.disposed) return;
     this.disposed = true;
     this.frames = new WeakMap();
     this.abort.abort();
     this.geometries.dispose();
-    this.material.dispose();
-    this.shadow.geometry.dispose();
-    this.shadow.material.map?.dispose();
-    this.shadow.material.dispose();
-    this.env.dispose();
-    this.renderer.dispose();
-    this.renderer.forceContextLoss();
+    this.shadow.dispose();
+    this.runner.dispose();
   }
 }
