@@ -12,5 +12,5 @@ test("three is a build-time tool only: no runtime dependency and no import in th
   const pkg = JSON.parse(readFileSync(new URL("../package.json", import.meta.url)));
   assert.equal(pkg.dependencies.three, undefined);
   for (const file of files(dist))
-    assert.doesNotMatch(readFileSync(file, "utf8"), /from\s*["']three["']|import\(\s*["']three["']\s*\)/, file.pathname);
+    assert.doesNotMatch(readFileSync(file, "utf8"), /from\s*["']three(?:\/[^"']*)?["']|import\(\s*["']three(?:\/[^"']*)?["']\s*\)/, file.pathname);
 });

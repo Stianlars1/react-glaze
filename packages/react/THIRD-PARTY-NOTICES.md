@@ -39,8 +39,9 @@ removed, open an issue.
 react-glaze does not load three.js at runtime. It ships code derived from three.js 0.185.1:
 the GLSL shader programs and the studio-environment WebGL command stream in
 `dist/engine/gl/captured.js` (generated from three.js by `scripts/capture-gl`), and the
-matrix, colour and geometry routines in `dist/engine/gl/math.js` and
-`dist/engine/gl/geometry.js`, ported from three.js source.
+matrix, colour, geometry, uniform and texture-upload routines in `dist/engine/gl/math.js`,
+`dist/engine/gl/geometry.js`, `dist/engine/gl/physical.js`, `dist/engine/gl/texture.js` and
+`dist/engine/gl/context.js`, ported from three.js source.
 
 The MIT License
 
