@@ -1,4 +1,4 @@
-import { BufferGeometry, Float32BufferAttribute } from "three";
+import { Geometry } from "./gl/geometry.js";
 export interface ContourPoint {
   x: number;
   y: number;
@@ -78,9 +78,8 @@ export function sweepBevel(
     const offset = (rings.length - 1) * n;
     indices.push(bottom, offset + ((i + 1) % n), offset + i);
   }
-  const g = new BufferGeometry();
-  g.setAttribute("position", new Float32BufferAttribute(positions, 3));
-  g.setAttribute("normal", new Float32BufferAttribute(normals, 3));
-  g.setIndex(indices);
-  return g;
+  return new Geometry(indices, {
+    position: [positions, 3],
+    normal: [normals, 3],
+  });
 }

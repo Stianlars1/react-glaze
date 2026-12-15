@@ -1,5 +1,5 @@
 import { hasCapturedAppearance } from "./appearance.js";
-import { CanvasTexture, SRGBColorSpace, LinearMipmapLinearFilter } from "three";
+import { CanvasTexture } from "./gl/texture.js";
 import { captureBackdrop } from "./capture.js";
 import { permitsRegionalCapture, regionalChange } from "./capture-changes.js";
 import { LiveMediaSource } from "./live-media-source.js";
@@ -580,11 +580,8 @@ class Backdrop {
       this.texture.needsUpdate = true;
     } else {
       this.texture?.dispose();
-      this.texture = new CanvasTexture(snapshot.canvas);
-      this.texture.colorSpace = SRGBColorSpace;
-      this.texture.anisotropy = 1;
-      this.texture.generateMipmaps = true;
-      this.texture.minFilter = LinearMipmapLinearFilter;
+      // sRGB, mipmapped (LinearMipmapLinear), anisotropy 1: three's settings.
+      this.texture = new CanvasTexture(snapshot.canvas, "srgb");
     }
     releaseSource(previous, this.liveSource);
     this.liveSource = snapshot.liveSource;

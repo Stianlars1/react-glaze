@@ -1,5 +1,5 @@
 import type { CornerRadii } from "./radii.js";
-import type { BufferGeometry } from "three";
+import type { Geometry } from "./gl/geometry.js";
 import type { GlassSettings } from "../types.js";
 import { createGeometry } from "./geometry.js";
 
@@ -9,7 +9,7 @@ export const layoutDimension = (value: number) =>
 // DOM layout uses fractional coordinates. Translation must not turn floating
 // point noise in getBoundingClientRect() into geometry allocations.
 export class GeometryCache {
-  private entries = new Map<string, BufferGeometry>();
+  private entries = new Map<string, Geometry>();
   constructor(private capacity = 16) {}
   get size() {
     return this.entries.size;

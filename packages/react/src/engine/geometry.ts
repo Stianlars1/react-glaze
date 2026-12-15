@@ -2,7 +2,7 @@ import { sweepBevel } from "./sweep.js";
 import { createCornerGeometry } from "./corner-geometry.js";
 import { uniformRadius } from "./radii.js";
 import type { CornerRadii } from "./radii.js";
-import { BoxGeometry, SphereGeometry } from "three";
+import { boxGeometry, sphereGeometry } from "./gl/geometry.js";
 import type { GlassSettings } from "../types.js";
 export const WORLD_WIDTH = 1.42 * 1.08 * 2;
 
@@ -15,7 +15,7 @@ export function createGeometry(
   radii?: CornerRadii,
 ) {
   if (s.shape === "lens") {
-    const g = new SphereGeometry(1.42, 128, 80);
+    const g = sphereGeometry(1.42, 128, 80);
     if (s.optics !== "reference")
       g.scale(1.08, (1.08 * height) / width, s.depth);
     return g;
@@ -30,7 +30,7 @@ export function createGeometry(
     h = (w * height) / width;
   const radius = Math.min((s.radius * w) / width, w / 2, h / 2);
   const bevel = Math.min(radius * 0.45, Math.min(w, h) * 0.18, s.depth * 0.6);
-  if (bevel <= 0) return new BoxGeometry(w, h, s.depth * 0.8);
+  if (bevel <= 0) return boxGeometry(w, h, s.depth * 0.8);
   const halfW = w / 2 - bevel,
     halfH = h / 2 - bevel,
     r = radius - bevel;
