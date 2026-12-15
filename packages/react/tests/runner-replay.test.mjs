@@ -5,8 +5,10 @@ import { Runner } from "../dist/engine/gl/context.js";
 const TEXTURE0 = 0x84c0;
 const MAX_COMBINED_TEXTURE_IMAGE_UNITS = 0x8b4d;
 // A WebGL2 stand-in that rejects texture units the "device" does not have, as a real context does.
-function fakeGl(units) {
+function fakeGl(units, attributes = { position: 0, uv: 2, faceIndex: 3 }) {
   const active = [];
+  const enabled = [];
+  const pointers = [];
   const own = {
     TEXTURE0,
     MAX_COMBINED_TEXTURE_IMAGE_UNITS,
@@ -19,9 +21,15 @@ function fakeGl(units) {
       if (unit - TEXTURE0 >= units) throw new Error(`INVALID_ENUM: texture unit ${unit - TEXTURE0} out of range`);
       active.push(unit - TEXTURE0);
     },
+    getAttribLocation: (program, name) => {
+      assert.ok(program, `attribute ${name} is looked up in a program`);
+      return attributes[name] ?? -1;
+    },
+    enableVertexAttribArray: (index) => enabled.push(index),
+    vertexAttribPointer: (index, size) => pointers.push([index, size]),
   };
   const gl = new Proxy(own, { get: (target, name) => (name in target ? target[name] : () => ({})) });
-  return { gl, active };
+  return { gl, active, enabled, pointers };
 }
 
 for (const units of [16, 32, 64]) {
@@ -32,3 +40,23 @@ for (const units of [16, 32, 64]) {
     assert.ok(active.every((unit) => unit < units));
   });
 }
+
+// three reads attribute locations back with getAttribLocation after linking; only "position" is bound (to 0).
+// A driver may assign the others differently, so the replay must not carry SwiftShader's numbers.
+test("the environment replay uses the driver's attribute locations, like three", () => {
+  const { gl, enabled, pointers } = fakeGl(16, { position: 0, uv: 1, faceIndex: 2 });
+  new Runner({ getContext: () => gl, addEventListener() {} }, () => {});
+  assert.deepEqual([...new Set(enabled)].sort(), [0, 1, 2]);
+  // uv has two components, faceIndex one (three's PMREM geometry).
+  assert.deepEqual(
+    [...new Set(pointers.map((p) => p.join(":")))].sort(),
+    ["0:3", "1:2", "2:1"],
+  );
+});
+
+test("the environment replay skips an attribute the driver reports inactive, like three", () => {
+  const { gl, enabled, pointers } = fakeGl(16, { position: 0, uv: 1 });
+  new Runner({ getContext: () => gl, addEventListener() {} }, () => {});
+  assert.deepEqual([...new Set(enabled)].sort(), [0, 1]);
+  assert.ok(pointers.every(([index]) => index >= 0 && index <= 1));
+});

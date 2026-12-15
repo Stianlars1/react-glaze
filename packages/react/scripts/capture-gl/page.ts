@@ -44,6 +44,11 @@ HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, type
   if (type === "webgl2" && attributes) contextAttributes = attributes;
   return getContext.call(this, type as "webgl2", attributes as WebGLContextAttributes);
 } as typeof getContext;
+// Attribute locations other than the bound "position" are the driver's choice; three reads them back with
+// getAttribLocation. Ops that take one are recorded with the attribute's name (see emit.mjs).
+const ATTRIBUTE_OPS = /^(enableVertexAttribArray|disableVertexAttribArray|vertexAttrib\w*)$/;
+const currentProgram = new WeakMap<WebGL2RenderingContext, WebGLProgram | null>();
+const attributeNames = new WeakMap<WebGLProgram, Map<number, string>>();
 const P = WebGL2RenderingContext.prototype as unknown as Record<string, (...a: unknown[]) => unknown>;
 const skip = /^(get(?!Extension$)|is|check|readPixels$|finish$|flush$)/;
 for (const name of Object.getOwnPropertyNames(P)) {
@@ -58,12 +63,27 @@ for (const name of Object.getOwnPropertyNames(P)) {
     if (name === "linkProgram") {
       const [vs, fs] = attached.get(args[0] as WebGLProgram)!.map((s) => sources.get(s)!);
       programs.set(args[0] as WebGLProgram, { vertex: vs, fragment: fs });
+      const program = args[0] as WebGLProgram, names = new Map<number, string>();
+      const count = this.getProgramParameter(program, this.ACTIVE_ATTRIBUTES) as number;
+      for (let i = 0; i < count; i++) {
+        const { name: attribute } = this.getActiveAttrib(program, i)!;
+        names.set(this.getAttribLocation(program, attribute), attribute);
+      }
+      attributeNames.set(program, names);
     }
+    if (name === "useProgram") currentProgram.set(this, args[0] as WebGLProgram | null);
     if (ops && this === target && !skip.test(name)) {
       const op: Value[] = [name];
       if (result && typeof result === "object" && /^WebGL/.test(result.constructor.name) && name !== "getExtension")
         op.push({ r: idOf(result) });
-      ops.push([...op, ...args.map(encode)]);
+      const encoded = args.map(encode);
+      if (ATTRIBUTE_OPS.test(name)) {
+        const program = currentProgram.get(this);
+        const attribute = program && attributeNames.get(program)?.get(args[0] as number);
+        if (!attribute) throw new Error(`${name}(${args[0]}) without an active attribute in the current program`);
+        encoded[0] = { attr: attribute, i: args[0] };
+      }
+      ops.push([...op, ...encoded]);
     }
     return result;
   };

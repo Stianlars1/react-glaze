@@ -70,6 +70,14 @@ interface GeometryEntry {
   release: () => void;
 }
 
+/** Locations the environment replay has looked up, per program. */
+interface Locations {
+  uniforms: Map<WebGLProgram, Map<string, WebGLUniformLocation | null>>;
+  attributes: Map<WebGLProgram, Map<string, number>>;
+}
+/** An attribute the linked program does not use: three skips the op. */
+const INACTIVE = Symbol("inactive attribute");
+
 export class Runner {
   readonly gl: GL;
   /** Increases on every (re)initialisation; objects from an older generation belong to a lost context. */
@@ -114,7 +122,7 @@ export class Runner {
     this.maxTextureSize = gl.getParameter(gl.MAX_TEXTURE_SIZE);
     const call = gl as unknown as Record<string, (...args: unknown[]) => unknown>;
     let current: WebGLProgram | null = null;
-    const locations = new Map<WebGLProgram, Map<string, WebGLUniformLocation | null>>();
+    const locations: Locations = { uniforms: new Map(), attributes: new Map() };
     const skip = new Set(this.skip);
     ENV.forEach((op: Op, index) => {
       if (skip.has(index)) return;
@@ -124,17 +132,15 @@ export class Runner {
         return;
       }
       const args = op.slice(1).map((a) => this.argument(a, current, locations));
+      // three sets up only the attributes the linked program reports active (location >= 0).
+      if (args[0] === INACTIVE) return;
       if (name === "useProgram") current = args[0] as WebGLProgram | null;
       call[name](...args);
       // three checks every program it links, the environment's included.
       if (name === "linkProgram") this.checkEnvironmentProgram(args[0] as WebGLProgram);
     });
   }
-  private argument(
-    value: unknown,
-    program: WebGLProgram | null,
-    locations: Map<WebGLProgram, Map<string, WebGLUniformLocation | null>>,
-  ): unknown {
+  private argument(value: unknown, program: WebGLProgram | null, locations: Locations): unknown {
     if (typeof value !== "string") return literal(value);
     if (value[0] === "@") return this.objects.get(Number(value.slice(1))) ?? null;
     if (value[0] === "%") return SOURCES[Number(value.slice(1))];
@@ -142,11 +148,20 @@ export class Runner {
     if (value === "#spareTextureUnit")
       return this.gl.TEXTURE0 + (this.gl.getParameter(this.gl.MAX_COMBINED_TEXTURE_IMAGE_UNITS) as number) - 1;
     if (value[0] === "$") {
-      let names = locations.get(program!);
-      if (!names) locations.set(program!, (names = new Map()));
+      let names = locations.uniforms.get(program!);
+      if (!names) locations.uniforms.set(program!, (names = new Map()));
       const name = value.slice(1);
       if (!names.has(name)) names.set(name, this.gl.getUniformLocation(program!, name));
       return names.get(name);
+    }
+    // Attribute locations other than the bound "position" are the driver's choice, read back as three does.
+    if (value.startsWith("#attribute:")) {
+      let names = locations.attributes.get(program!);
+      if (!names) locations.attributes.set(program!, (names = new Map()));
+      const name = value.slice("#attribute:".length);
+      if (!names.has(name)) names.set(name, this.gl.getAttribLocation(program!, name));
+      const location = names.get(name)!;
+      return location < 0 ? INACTIVE : location;
     }
     return literal(value);
   }

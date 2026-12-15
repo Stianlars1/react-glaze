@@ -2,7 +2,8 @@
 // Op encoding: [name, ...args]. A "create*" op's first argument is the id of the object it returns.
 // Arguments: "@n" GL object n, "$name" uniform location in the current program, "%n" SOURCES[n],
 // "~Type:base64" typed array, "#spareTextureUnit" three's spare unit (TEXTURE0 + MAX_COMBINED_TEXTURE_IMAGE_UNITS - 1
-// of the context that replays the stream); anything else is literal.
+// of the context that replays the stream), "#attribute:name" the location of attribute `name` in the current program
+// (three's getAttribLocation; only "position" is bound, to 0, and stays literal); anything else is literal.
 const VARIANT_DEFINES = ["#define USE_CLEARCOAT", "#define USE_DISPERSION"];
 const GLASS_CONSTANTS = [
   "viewMatrix", "cameraPosition", "isOrthographic",
@@ -112,6 +113,11 @@ export function emit(capture) {
     if ("o" in v) return `@${id(v.o)}`;
     if ("u" in v) return `$${v.u}`;
     if ("a" in v) return `~${v.a}:${v.d}`;
+    if ("attr" in v) {
+      // Every program binds "position" to 0 before linking; any other location is the driver's choice.
+      if (v.i === 0 && v.attr !== "position") throw new Error(`attribute ${v.attr} at the bound location 0`);
+      return v.i === 0 ? 0 : `#attribute:${v.attr}`;
+    }
     throw new Error(`unexpected argument ${JSON.stringify(v)}`);
   };
   const op = ([name, ...args]) => {
