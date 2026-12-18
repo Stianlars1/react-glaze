@@ -16,6 +16,23 @@ Start with the three ready-made components, or compose your own interactions wit
 
 Licensed under [MIT](LICENSE). This is an experimental library for React 19 and Next.js. Desktop Chrome, Firefox and Safari are the targets; iPhone Safari is experimental. The optical lens, physical material values and studio lighting derive from the pinned Drawn To reference. See [third-party notices](THIRD-PARTY-NOTICES.md).
 
+## React Glaze 0.4.0
+
+[Agent guide](https://react-glaze.app/llms.txt) · [Interactive slider](https://react-glaze.app/components?component=glass&study=slider) · [Migration checklist](https://github.com/Stianlars1/react-glaze/blob/main/docs/adoption.md)
+
+**Rendering changes in 0.4.0.** A plain `LiquidGlass` now uses the `liquid` preset with the Contour renderer. This changes the appearance of an unconfigured wrapper. Pin `preset="reference"` when migrating a surface that must retain the former default. Morphing components retain their separate physical renderer.
+
+| Goal | Starting point |
+| --- | --- |
+| Responsive, clear controls | `preset="liquid"` |
+| Stronger color separation | `preset="prism"` |
+| Secondary controls or a softened panel | `preset="quiet"` or `preset="frosted"` |
+| Interactive native button | `as="button" shape="pill" pressLift={0.25}` |
+| Moving lens | `jelly={0.2}` plus your own pointer or layout movement |
+| Original physical lens | `preset="optical-type"` or `preset="optical-flow"` |
+
+Contour tries WebGPU and uses WebGL2 when initialization is unavailable. The physical renderer is loaded separately on request. Actual code splitting depends on the consumer bundler. The npm archive contains both paths. No vGPU or Three.js runtime installation is required.
+
 ## Install and wrap
 
 Install in a React 19 application:
@@ -35,7 +52,7 @@ import { LiquidGlass } from 'react-glaze';
 export function Example() {
   return (
     <section style={{ background: '#16405e', padding: 32, color: 'white' }}>
-      <LiquidGlass preset="reference" style={{ padding: 24 }}>
+      <LiquidGlass preset="liquid" style={{ padding: 24 }}>
         <h2>Your content sets the size.</h2>
         <p>Style this wrapper with your own CSS, just like a div.</p>
       </LiquidGlass>
@@ -48,7 +65,59 @@ In a Next.js App Router application, a server component can render `LiquidGlass`
 
 The default wrapper follows normal `div` flow. It adds no width, height, padding, flex alignment, typography or color reset. Its essential styles establish local stacking; a low-specificity stylesheet supplies default positioning and corners. Your ordinary CSS selectors and inline styles can override the shape defaults. `className` and `style` belong to the caller; `width` and `height` remain optional conveniences. Native buttons and links retain their browser styling unless you style them explicitly.
 
-The background is ordinary page HTML. The component chooses the nearest ancestor with an opaque background color, or `document.body`; callers do not provide an image/source prop. The library combines a DOM snapshot adapter based on pinned html-to-image 1.11.13 helpers with an automatic native-image path and a lazily imported WebGL2 renderer that runs shaders derived from Three.js (see [third-party notices](THIRD-PARTY-NOTICES.md)). Its owned clone adaptation preserves browser-selected responsive images. This does **not** establish arbitrary live-DOM compatibility.
+The default capture source is the nearest ancestor with an opaque background color, falling back to the document body. Keep that source small and give it a visible pattern, image or gradient. The DOM adapter uses html-to-image 1.11.13. Automatic snapshots may trail animated content.
+
+### Motion and lighting
+
+```tsx
+<LiquidGlass
+  as="button"
+  type="button"
+  preset="liquid"
+  shape="pill"
+  pressLift={0.25}
+  edgeLight={1.1}
+  style={{ padding: "12px 24px" }}
+  onClick={save}
+>
+  Save
+</LiquidGlass>
+```
+
+- `engine` selects `contour` or `physical`. The following motion and light controls target Contour.
+- `pressLift` and `jelly` both default to 0 and accept 0 to 1. A value of 0.25 means 25% in the local lab. Lift responds to presses on a native button host only. It adjusts the painted glass. The DOM hit area stays in place. Jelly deforms a moving edge with a smooth return. You provide the actual drag behavior. Leave both at zero for static panels. Reduced motion suppresses these two effects.
+- `edgeLight` controls the luminous side and spectral highlight from 0 to 2, default 1. `dispersion` separates color channels. Try 0.005 to 0.02. Keep the optional pointer-driven `rimLight` subtle when combining them.
+- `onMetrics` reports `contour-webgpu`, `contour-webgl2` or the compatibility identifier `three-webgl2`. A submitted frame is not a measured display refresh.
+
+### Optional live background
+
+Use automatic discovery for ordinary page content. For a controlled image or canvas that moves behind sharp Contour surfaces, pass a stable `getBackdrop` callback. This bypasses DOM capture for those surfaces. The callback is polled every visible animation frame and shared by identity. Read the element's actual painted rectangle, including cropping or transforms, in viewport CSS pixels. Use a decoded, origin-clean image or canvas. Increment `revision` when its pixels change. Returning null hides the layer until the source is ready. A scaled or translated plane can keep the same revision.
+
+```tsx
+'use client'
+import { useCallback, useRef } from "react"
+import { LiquidGlass } from "react-glaze"
+
+export function ImageLens() {
+  const photo = useRef<HTMLImageElement>(null)
+  const source = useCallback(() => {
+    const image = photo.current
+    if (!image?.complete || !image.naturalWidth) return null
+    return { image, bounds: image.getBoundingClientRect(), revision: 1 }
+  }, [])
+  return (
+    <div style={{ position: "relative", background: "#172132" }}>
+      <img ref={photo} src="/scene.webp" alt="" style={{ display: "block", width: "100%" }} />
+      <LiquidGlass getBackdrop={source} shape="pill"
+        style={{ position: "absolute", top: "30%", left: "20%", padding: 24 }}>
+        Your content
+      </LiquidGlass>
+    </div>
+  )
+}
+```
+
+This example assumes a fixed source URL with no letterboxing. For `object-fit: cover`, compute the scaled image rectangle or draw the intended crop to a canvas. This input replaces the background plane. It cannot infer unrelated overlays. The physical renderer and `contentMode="refracted"` use the DOM path.
 
 ## Morph components
 
@@ -80,22 +149,22 @@ For custom interactions, `LiquidGlassGroup` takes explicit dimensions and up to 
 
 ## Component contract
 
-The options below apply to the original `LiquidGlass` wrapper. Use the [morph component guide](https://github.com/Stianlars1/react-glaze/blob/main/docs/components.md) for the menu, group and surface APIs.
+The options below apply to the `LiquidGlass` wrapper. Use the [morph component guide](https://github.com/Stianlars1/react-glaze/blob/main/docs/components.md) for the menu, group and surface APIs.
 
 - `as`: `div` (default), `button`, `a`, `span`, `section`, `article`. Native attributes/events and typed DOM refs are forwarded. Buttons default to `type="button"`; explicitly use `type="submit"` for form submission. Links use normal `href`.
 - `enabled`: show/hide glass while retaining native children and interaction. It is independent of the native `disabled` prop. Use `disabled` on a button when it should not be clickable.
-- `width`, `height`, `style`, `className`: optional ordinary layout inputs. Dimensions use React CSS width/height types, including `auto`, `fit-content`, `min-content`, `max-content`, percentages and CSS expressions. Dimension props are inline conveniences; normal CSS cascade rules apply. CSS transforms currently support translation; rotated/scaled ancestors are not verified.
+- `width`, `height`, `style`, `className`: optional ordinary layout inputs. Dimensions use React CSS width/height types, including `auto`, `fit-content`, `min-content`, `max-content`, percentages and CSS expressions. Dimension props are inline conveniences; normal CSS cascade rules apply. For interactive motion, use translation and positive, axis-aligned scale on the host or a transparent wrapper inside the backdrop. Rotation, skew and perspective can misalign sampled pixels.
 - `shape`: `rounded` (default), `rectangle`, `pill`, `circle`, `square`, `ellipse`, or `lens`. Shape presets are optional CSS defaults. `circle`/`square` suggest a 1:1 aspect ratio and accept zero or one dimension prop; use CSS to deliberately set both. Fixed shapes prohibit the numeric `radius` convenience in TypeScript and ignore it at runtime. The implicit lens in `preset="optical-type"`/`"optical-flow"` also prohibits radius unless you explicitly select `shape="rounded"`.
 - `radius`: numeric CSS-pixel convenience for rounded/custom corners. Use `style.borderRadius` or a stylesheet for percentages, elliptical radii or distinct corners. The renderer uses the final computed border radii, including CSS overlap scaling. Common computed `calc()`, `min()`, `max()` and `clamp()` expressions are supported; unsupported computed math reports an error rather than drawing an unrelated contour. CSS variables and relative units are resolved by the browser. Arbitrary clip-paths and masks remain outside this contract.
 - `depth`: geometric depth. Uniform rounded geometry retains the existing analytic normals. Unequal/elliptical CSS corners use an offset contour with a curvature-bounded bevel; sharp corners use mitered edges. The legacy lens retains its original smooth spherical normals and source tilt while CSS remains a full ellipse. This sculpted, tilted lens is intentionally not an exact axis-aligned CSS ellipse. A non-elliptical CSS radius override selects the CSS-following rounded profile while retaining the material/optics settings.
 - `contentMode`: `sharp` (default and the first-version foreground contract) leaves foreground DOM above the glass; `refracted` includes children in the snapshot as an experimental visual mode. Background refraction remains active in both modes. Refracted selection/caret/hit regions remain at original DOM positions, not optical pixel positions; use sharp content for precise interaction.
-- `preset`: `reference`, `optical-type`, `optical-flow`, `quiet`, `frosted`. `optical-type` uses the original Drawn To lens optics and studio lighting. `optical-flow` adds position-responsive reflections. Presets do not impose size, background or content. Explicit material props override the material preset; fixed shape presets separately lock their radius convenience. `REFERENCE`, `PRESETS`, and `normalizeGlassSettings` are exported for editor integrations.
-- `optics`: `smooth` (default) uses parallel orthographic refraction rays and filtering based on the refracted pixel footprint; `reference` uses the finite view ray and model-scaled lens of Optical Type.
-- `lighting`: `studio` (default) preserves the original studio reflections; `responsive` changes their projection with surface position using a finite-eye view and a bounded virtual light probe. This is a simulated studio, not a reflection of the user's room.
+- `preset`: `liquid` (default), `prism`, `reference`, `optical-type`, `optical-flow`, `quiet`, `frosted`. `optical-type` uses the original Drawn To lens optics and studio lighting. `optical-flow` adds position-responsive reflections. Presets do not impose size, background or content. Explicit material props override the material preset; fixed shape presets separately lock their radius convenience. `REFERENCE`, `PRESETS`, and `normalizeGlassSettings` are exported for editor integrations.
+- `optics` on the physical renderer: `smooth` (default) uses parallel orthographic refraction rays and filtering based on the refracted pixel footprint; `reference` uses the finite view ray and model-scaled lens of Optical Type.
+- `lighting`: `studio` preserves the original studio reflections; `responsive` changes their projection with surface position using a finite-eye view and a bounded virtual light probe. This is a simulated studio, not a reflection of the user's room.
 - `rimLight`: an optional white directional edge highlight, separate from `lighting` and the broad studio reflections. Omitted or `false` keeps the existing appearance. `true` enables the pointer defaults; use an object to configure it.
-- `onReady`, `onError`, `onMetrics`: readiness, capture/render failures, and throttled local counters. `sourceMs` is snapshot wall time, **not GPU timing**. `renderMs` measures WebGL submission wall time; `copyMs` measures the 2D copy and may include GPU synchronization. `sourceAgeMs` is the displayed snapshot age from capture start. Source dimensions, capture attempts/discards and retained geometry count are also reported. GPU timer queries exist only in the isolated benchmark, never in the package.
+- `onReady`, `onError`, `onMetrics`: readiness, capture/render failures, and throttled local counters. `sourceMs` is snapshot wall time, **not GPU timing**. `renderMs` measures rendering submission wall time; `copyMs` measures the 2D copy and may include GPU synchronization. `sourceAgeMs` is the displayed snapshot age from capture start. Source dimensions, capture attempts/discards and retained geometry count are also reported. GPU timer queries exist only in the isolated benchmark, never in the package.
 
-## Reference defaults and numerical limits
+## Defaults and numerical limits
 
 ### Optional rim light
 
@@ -133,26 +202,36 @@ This adds a narrow contour accent. It does not replace the physical material, re
 
 ### Optical material
 
+The table uses the liquid defaults. The classic reference uses depth 0.44, thickness 1.25, IOR 1.48 and dispersion 0.028. Contour uses position-responsive lighting by default. Its material controls approximate the optical effect of the physical settings.
+
 | Prop | Default | Accepted interval |
 |---|---:|---|
 | radius | 32 | 0–1000 px |
-| depth | 0.44 | 0.04–1 |
+| depth | 0.21 | 0.04–1 |
 | roughness | 0.015 | 0–1 |
 | transmission | 1 | 0–1 |
-| thickness | 1.25 | 0–3 |
-| ior | 1.48 | 1–2.333 |
-| dispersion | 0.028 | 0–0.25 |
+| thickness | 0.64 | 0–3 |
+| ior | 1.29 | 1–2.333 |
+| dispersion | 0.005 | 0–0.25 |
 | clearcoat | 1 | 0–1 |
 | clearcoatRoughness | 0.06 | 0–1 |
 | attenuationDistance | 16 | 0.1–100 |
 | envMapIntensity | 1 | 0–3 |
 | exposure | 1 | 0.25–2 |
 | shadowOpacity | 0.16 | 0–0.5 |
-| maxDpr | 1.5 | 0.5–2 |
+| maxDpr | 2 | 0.5–2 |
 
 `color` defaults to `#ffffff`, `attenuationColor` to `#b6e6e7`; both accept six-digit hex. Invalid values fall back to the preset; finite numerical values clamp to limits. A DPR below 1 deliberately lowers resolution and can show pixelation. Source snapshots follow the visible surfaces’ DPR request, within a 2,097,152-pixel budget and 4096-pixel dimension limit. Their mip chains use about one-third additional pixel storage. Very large document roots trade detail for bounded memory; this is not viewport-tiled capture. On WebKit, the SVG is drawn, given 120 ms to finish painting embedded images, and redrawn. This fixed the observed missing-image snapshots in Safari 26.4; it is a bounded workaround, not a guarantee for arbitrary resources. It slows animated-background snapshots on Safari. Moving sharp glass or an empty unpainted refracted wrapper over an unchanged backdrop reuses the snapshot and avoids that delay.
 
+For `LiquidGlass`, `maxDpr` caps the output resolution. The default permits 2× rendering on Retina displays. Small controls retain their resolution. During movement, larger surfaces use a size-dependent cap between 1× and 1.5×, still respecting lower device, prop and texture limits. After 64 ms of stable placement the engine schedules a full-resolution redraw. Backdrop capture has its own pixel budget, so increasing the output resolution alone cannot recover missing source detail.
+
 ## Optics, scheduling and ownership
+
+Contour uses a rounded distance field, localized refraction, spectral sampling and directional highlights. WebGPU shares a device and pipeline and paints each pane into its own canvas. The WebGL2 fallback shares a scratch context. The following mesh, environment and atlas details describe the physical path.
+
+The smooth optics path uses trilinear backdrop sampling. Squared material roughness determines the blur, with a minimum sampling footprint to reduce aliasing where refraction compresses the image. Reference optics retain their bicubic filter. Multisampled bevels interpolate their normals inside the covered region to reduce dark edge artifacts.
+
+The shared renderer packs changed surfaces into non-overlapping regions of its drawing buffer. It draws a batch before copying each region to its own canvas, which reduces synchronization between WebGL and Canvas 2D. Oversized batches split across successive passes within the same memory budget.
 
 One offscreen WebGL renderer is shared across ordinary surfaces, which receive a 2D canvas copy to keep normal DOM stacking. One active fixed/sticky surface can instead use its own visible WebGL canvas, avoiding that copy. At most two engine contexts are allocated, only when needed. The physical material samples the automatic backdrop texture directly. This removes the opaque-plane/transmission render target pass. Refraction, Fresnel reflection, dispersion, attenuation, clearcoat and the studio environment remain physically based approximations from Three. The smooth model uses parallel view rays and mip selection follows the refracted pixel footprint. The reference model preserves the source's finite refraction ray, mesh scaling and roughness-based mip selection. Source geometry and material settings alone do not establish pixel-identical rendered output through the DOM snapshot path.
 
@@ -160,13 +239,15 @@ This is a single-interface volume approximation, not a ray tracer or a simulatio
 
 Each surface retains its last successfully presented image when the source identity/revision, exact sampling coordinates, geometry, material, resolved corners, output resolution and canvas presentation state are unchanged. A scheduled update then skips both WebGL rendering and the 2D presentation copy. Ordinary scrolling can reuse an image when the host and backdrop move together; fixed/sticky movement still renders whenever relative sampling changes. The engine retains only comparison metadata, with no additional bitmap or polling loop. Hidden, removed, failed and context-lost surfaces discard that state. `renders` counts actual surface renderings; reuse reports zero submission/copy time. These counters do not measure GPU elapsed time or displayed FPS.
 
+The glass mesh and canvas use local dimensions. Moving or scaling a surface changes the sampled region, including the projected margin around the glass. A transparent wrapper containing only one sharp surface can reuse the existing backdrop during transform updates. Painted siblings and changing backgrounds still require source updates. When children use CSS `backdrop-filter`, fading their common parent can change which pixels they blur. Fade the individual surfaces instead.
+
 Sources are shared per backdrop root. Captures are serial across roots and start at most 12 times per second per root; movement over an unchanged source redraws independently. Text/structure/style animation can commit intermediate snapshots, so continuous updates make progress. Resource URL and dimension changes invalidate obsolete captures. A slow capture can still block or lag: the rate limit does not make DOM reconstruction free or promise 60 fps.
 
 Resource preparation happens before acquiring the shared capture lock. Eager images still loading wait for load/error/removal; unloaded lazy images and excluded sharp children do not block preparation. The queue records its version and cooldown at actual capture start, coalescing changes while waiting. A delayed load event for an already complete captured image does not trigger redundant work. Actual selected-source, intrinsic-size and loading-state changes still invalidate obsolete pixels. There is no new idle polling loop.
 
-The geometry cache keeps at most 16 shapes and releases the least recently used entry on eviction. Layout measurements are normalized to 1/64 CSS pixel to prevent floating-point translation noise from rebuilding geometry or resizing the drawing buffer. A shared drawing buffer grows within a 2,097,152-pixel budget and uses per-surface viewports plus cropped copies. Alternating ordinary surface sizes does not resize it after warmup; extreme opposing aspect ratios may require resizing to stay within budget. Output resolution is bounded to the same area/dimension limits as capture. Source canvases, textures, observers and cached geometry are released on final unmount.
+The shared glass geometry cache keeps at most 32 shapes and releases the least recently used entry on eviction. Layout measurements are normalized to 1/64 CSS pixel to prevent floating-point translation noise from rebuilding geometry or resizing the drawing buffer. A shared drawing buffer grows within a 2,097,152-pixel budget and uses per-surface viewports plus cropped copies. Alternating ordinary surface sizes does not resize it after warmup; extreme opposing aspect ratios may require resizing to stay within budget. Output resolution is bounded to the same area/dimension limits as capture. Source canvases, textures, observers and cached geometry are released on final unmount.
 
-Hidden, offscreen, disabled and data-saving surfaces pause. Reduced motion stops animation-driven updates; page authors still control their own animations. CSS animation of a sharp host redraws with the cached source, while animation of its sharp children needs no engine work. WebGL context loss hides optical layers and retains the original DOM. Restoration regenerates the studio environment, refreshes sources and invokes readiness again. New surfaces mounted during a lost context also wait for restoration. Capture/render errors hide the optical layer until a successful new capture.
+On the automatic capture path, hidden, offscreen, disabled and data-saving surfaces pause. Reduced motion stops animation-driven updates; page authors still control their own animations. CSS animation of a sharp host redraws with the cached source, while animation of its sharp children needs no engine work. WebGL context loss hides optical layers and retains the original DOM. Restoration regenerates the studio environment, refreshes sources and invokes readiness again. New surfaces mounted during a lost context also wait for restoration. Capture/render errors hide the optical layer until a successful new capture.
 
 ## Native image source updates
 
@@ -189,11 +270,11 @@ Enabled sharp glass hosts keep their layout boxes in the source clone but contri
 
 The library targets desktop Chrome, Firefox and Safari. iPhone Safari is experimental. Development checks cover Chrome 152, Firefox 155, Playwright WebKit 26.5 and a separate native Safari 26.4 smoke. The existing Next.js archive consumer was tested with Next.js 16.3.4 and React 19.2.8. Browser engines, Simulator, viewport emulation and physical devices are distinct checks; these are not minimum-version or pixel-parity guarantees.
 
-Physical iPhone 16 Pro Max / iOS 26 testing found the normal showcase usable with slight remaining navbar-background stutter. It does not establish quantitative FPS or acceptance of every optional effect.
+Earlier physical-renderer iPhone 16 Pro Max / iOS 26 testing found the normal showcase usable with slight remaining navbar-background stutter. It does not establish quantitative FPS or acceptance of every optional effect.
 
 ## Known limits
 
-Cross-origin images without CORS access, foreign iframes, canvas/video frames, closed shadow DOM, complex filters/masks/blending and nested scroll can be omitted or reconstructed incorrectly. Sibling glass surfaces are not recursively refracted. The root is selected at mount; reparenting needs a remount. Ancestor transforms, sticky/fixed arrangements and large documents need further work. Captures during animation are asynchronous and can lag; this is not an assurance of 60 fps. On detected capture/render failure the glass is hidden and original DOM remains.
+Cross-origin images without CORS access, foreign iframes, canvas/video frames, closed shadow DOM, complex filters/masks/blending and nested scroll can be omitted or reconstructed incorrectly. Sibling glass surfaces are not recursively refracted. The root is selected at mount; reparenting needs a remount. Transformed backdrop roots, sticky/fixed arrangements and large documents need further work. Captures during animation are asynchronous and can lag; this is not an assurance of 60 fps. On detected capture/render failure the glass is hidden and original DOM remains.
 
 No physical iPhone/Android or Windows Edge support guarantee is made by this version. The package is MIT-licensed. Report reproducible issues at https://github.com/Stianlars1/react-glaze/issues, including browser/device, reproduction steps and the smallest useful example.
 

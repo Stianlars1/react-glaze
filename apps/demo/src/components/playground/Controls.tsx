@@ -39,28 +39,22 @@ export function Controls({ state, setState, onPreset, onReset }: Props) {
   return (
     <aside className="inspector" aria-label="Settings">
       <div className="inspector-title">
-        <h2>Tune the glass.</h2>
+        <h2>Material</h2>
         <GlassButton className="text-button" onClick={onReset}>
           Reset
         </GlassButton>
       </div>
-      <GlassButton className="landing-preset" shape="rounded" onClick={onReset}>
-        <span className="preset-pill-mark" aria-hidden="true" />
-        <span>
-          <strong>Landing pill</strong>
-          <small>The one from the homepage.</small>
-        </span>
-        <span className="preset-apply">Use preset</span>
-      </GlassButton>
       <div className="preset-control">
-        <label htmlFor="preset">Material preset</label>
+        <label htmlFor="preset">Preset</label>
         <div>
           <select
             id="preset"
             value={state.preset}
             onChange={(e) => onPreset(e.target.value as GlassPreset)}
           >
-            <option value="reference">Studio glass</option>
+            <option value="liquid">Liquid - responsive</option>
+            <option value="prism">Prism - spectral edge</option>
+            <option value="reference">Studio glass - physical</option>
             <option value="optical-type">Optical Type · Drawn To</option>
             <option value="optical-flow">Optical Type · responsive</option>
             <option value="quiet">Quiet</option>
@@ -69,6 +63,30 @@ export function Controls({ state, setState, onPreset, onReset }: Props) {
         </div>
       </div>
       <div className="control-section">
+        <div className="select-row">
+          <label htmlFor="engine">Renderer</label>
+          <select
+            id="engine"
+            value={state.settings.engine}
+            onChange={(e) =>
+              set("engine", e.target.value as GlassSettings["engine"])
+            }
+          >
+            <option value="contour">Contour</option>
+            <option value="physical">Physical (classic)</option>
+          </select>
+        </div>
+        {state.settings.engine === "contour" && (
+          <>
+            {slider("Edge light", "edgeLight", 0, 2, 0.05)}
+            {slider("Jelly", "jelly", 0, 1, 0.01)}
+            {(state.example === "button" || state.example === "landing-pill") &&
+              slider("Press lift", "pressLift", 0, 1, 0.01)}
+            <p className="control-note">
+              Drag to see the trailing edge. Press lift works on buttons.
+            </p>
+          </>
+        )}
         <div className="select-row">
           <label htmlFor="lighting">Reflections</label>
           <select
@@ -153,19 +171,21 @@ export function Controls({ state, setState, onPreset, onReset }: Props) {
       </GlassDetails>
       <GlassDetails className="control-details" title="Advanced material">
         <div className="control-section">
-          <div className="select-row">
-            <label htmlFor="optics">Refraction model</label>
-            <select
-              id="optics"
-              value={state.settings.optics}
-              onChange={(e) =>
-                set("optics", e.target.value as GlassSettings["optics"])
-              }
-            >
-              <option value="smooth">Smooth · filtered</option>
-              <option value="reference">Original · Optical Type</option>
-            </select>
-          </div>
+          {state.settings.engine === "physical" && (
+            <div className="select-row">
+              <label htmlFor="optics">Refraction model</label>
+              <select
+                id="optics"
+                value={state.settings.optics}
+                onChange={(e) =>
+                  set("optics", e.target.value as GlassSettings["optics"])
+                }
+              >
+                <option value="smooth">Smooth · filtered</option>
+                <option value="reference">Original · Optical Type</option>
+              </select>
+            </div>
+          )}
           {slider("Roughness", "roughness", 0, 0.6, 0.005)}
           {slider("Transmission", "transmission", 0, 1, 0.01)}
           {slider("Dispersion", "dispersion", 0, 0.2, 0.001)}

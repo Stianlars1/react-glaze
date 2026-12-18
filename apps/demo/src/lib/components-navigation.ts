@@ -11,7 +11,7 @@ export function isComponentView(value: string | null): value is ComponentView {
 export function selectedComponent(search: Pick<URLSearchParams, "get" | "has">): ComponentView {
   const requested = search.get("component");
   if (isComponentView(requested)) return requested;
-  return search.has("config") ? "glass" : "actions";
+  return "glass";
 }
 
 export function componentsHref(

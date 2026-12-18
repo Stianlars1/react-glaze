@@ -15,6 +15,8 @@ Open http://127.0.0.1:8862.
 | --- | --- |
 | `/` | One-screen introduction, real glass demo, installation and links |
 | `/components?component=glass` | Material/shape/rim editor, JSX/JSON export, shareable configuration and optional local save |
+| `/components?component=glass&study=slider` | Interactive slider reconstruction, local reference comparison and link to Apple’s presentation |
+| `/llms.txt` | Plain text integration guide for coding assistants |
 | `/showcase` | Roam travel demo: photographs, gallery, filters, saved places and native trip-planning dialog |
 | `/components` | Interactive split actions, morphing menu, Liquid Glass editor and group/surface examples with copyable TSX |
 | `/playground` | Compatibility redirect to `/components?component=glass` |
@@ -25,7 +27,7 @@ The app consumes `react-glaze` through `workspace:*`, using the library's built 
 
 Use `pnpm pack:local` and an independently installed tarball consumer to verify the distributable package separately. The workspace demo does not establish that an archive contains everything an external application needs. See the [release procedure](../../docs/releasing.md).
 
-The Liquid Glass editor retains the owner's exact initial/reset configuration. `/components` selects split actions by default; `component=actions|menu|glass` is addressable, and a `config` query without an explicit valid component selects the editor. Explicit `config` query parameters win over a manually saved local configuration. The storage key remains `react-glaze:playground:config:v1`. Save is manual, Reset does not overwrite the saved copy, Delete saved leaves the current preview intact, and uploaded image bytes are not stored. Storage belongs to an origin, so changing host or port does not transfer previous settings. Old `/?config=...` and `/playground` links redirect to `/components?component=glass` with their query values preserved.
+The studio opens the Liquid Glass editor with the same liquid preset used on the home page. `component=actions|menu|glass` is addressable, and a `config` query without an explicit valid component selects the editor. Explicit `config` query parameters win over a manually saved local configuration. The v2 storage key falls back to v1. Save is manual, Reset does not overwrite the saved copy, Delete saved leaves the current preview intact, and uploaded image bytes are not stored. Storage belongs to an origin, so changing host or port does not transfer previous settings. Old `/?config=...` and `/playground` links redirect to `/components?component=glass` with their query values preserved.
 
 The two menu tabs expose the library's actual components and spring playback. Expand Animation playback to pause, play, replay or scrub the animation. Connection reach and refraction can be tuned while a menu is open or a frame is held. The editor associates its controls with the menu and uses its preview stage as the fitting boundary, so scrolling to a slider preserves the inspected state. The [component guide](../../docs/components.md) documents these APIs for consumers.
 

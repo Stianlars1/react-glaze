@@ -65,6 +65,19 @@ test("many view changes produce one draw and no capture", (t) => {
   assert.equal(f.requests.length, 0);
   assert.equal(f.frames.size, 0);
 });
+test("an animation writing before the queued draw keeps the next frame scheduled, then stops", (t) => {
+  const f = fixture(t);
+  f.queue.viewChanged();
+  for (let i = 0; i < 4; i++) {
+    assert.equal(f.frames.size, 1);
+    f.queue.viewChanged(true);
+    f.flush();
+  }
+  f.flush();
+  assert.equal(f.draws, 5);
+  assert.equal(f.frames.size, 0);
+  assert.equal(f.requests.length, 0);
+});
 test("stale captures never commit after a real source change", async (t) => {
   const f = fixture(t);
   f.queue.sourceChanged();

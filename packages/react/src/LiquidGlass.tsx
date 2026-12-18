@@ -26,6 +26,7 @@ const ownKeys = [
   ...Object.keys(REFERENCE),
   "preset",
   "rimLight",
+  "getBackdrop",
   "width",
   "height",
   "onReady",
@@ -61,6 +62,8 @@ export const LiquidGlass = forwardRef<HTMLElement, InternalProps>(
       callbacks: { onReady, onError, onMetrics } as GlassCallbacks,
     });
     latest.current = { settings, callbacks: { onReady, onError, onMetrics } };
+    const engine = settings.engine;
+    const source = props.getBackdrop;
     const setHost = useCallback(
       (node: HTMLElement | null) => {
         host.current = node;
@@ -72,14 +75,21 @@ export const LiquidGlass = forwardRef<HTMLElement, InternalProps>(
     useEffect(() => {
       let cancelled = false;
       let instance: GlassHandle | undefined;
-      import("./engine/index.js")
-        .then(({ mountGlass }) => {
+      Promise.all([
+        import("./engine/index.js"),
+        engine === "physical"
+          ? import("./engine/pool.js").then((m) => m.RendererPool)
+          : undefined,
+      ])
+        .then(([{ mountGlass }, legacy]) => {
           if (cancelled || !host.current || !canvas.current) return;
           instance = mountGlass(
             host.current,
             canvas.current,
             latest.current.settings,
             latest.current.callbacks,
+            legacy,
+            source,
           );
           handle.current = instance;
         })
@@ -94,7 +104,7 @@ export const LiquidGlass = forwardRef<HTMLElement, InternalProps>(
         instance?.dispose();
         if (handle.current === instance) handle.current = null;
       };
-    }, [as]);
+    }, [as, engine, source]);
     useEffect(() => {
       handle.current?.update(settings, { onReady, onError, onMetrics });
     }, [settings, onReady, onError, onMetrics]);
@@ -118,11 +128,13 @@ export const LiquidGlass = forwardRef<HTMLElement, InternalProps>(
         ref: setHost,
         style: hostStyle,
         "data-liquid-host": "",
+        "data-liquid-engine": engine,
         "data-liquid-shape": settings.shape,
         "data-liquid-mode": settings.contentMode,
         "data-liquid-enabled": String(settings.enabled),
       },
       createElement("canvas", {
+        key: engine,
         ref: canvas,
         "data-liquid-layer": "",
         "aria-hidden": true,

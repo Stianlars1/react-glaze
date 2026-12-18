@@ -15,7 +15,7 @@ const controlMaterial = {
   roughness: 0.04,
   attenuationColor: "#ffffff",
   dispersion: 0,
-  shadowOpacity: 0.08,
+  shadowOpacity: 0,
   maxDpr: 1.5,
   rimLight: { mode: "static", strength: 0.3, width: 0.8 },
 } as const satisfies GlassOwnProps;

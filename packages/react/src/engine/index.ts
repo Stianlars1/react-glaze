@@ -1,23 +1,38 @@
-import { hasCapturedAppearance } from "./appearance.js";
+import { glassOnlyWrapper, hasCapturedAppearance } from "./appearance.js";
 import { CanvasTexture } from "./gl/texture.js";
 import { captureBackdrop } from "./capture.js";
-import { permitsRegionalCapture, regionalChange } from "./capture-changes.js";
+import {
+  permitsRegionalCapture,
+  placementChange,
+  regionalChange,
+} from "./capture-changes.js";
 import { LiveMediaSource } from "./live-media-source.js";
 import { findLiveImage } from "./live-media-image.js";
 import { includesCaptureNode } from "./capture-filter.js";
 import { waitForCaptureImages } from "./resources.js";
 import { imageStateChanged, rememberImageState } from "./image-state.js";
 import { withCaptureLock } from "./capture-lock.js";
-import { backdropSize, boundedPixelRatio } from "./resolution.js";
+import {
+  backdropSize,
+  boundedPixelRatio,
+  SurfaceResolution,
+} from "./resolution.js";
+import { affectsRimGeometry } from "./rim-light-motion.js";
 import { createQueue } from "./queue.js";
 import { createViewportInvalidation, readLayoutViewport } from "./viewport.js";
 import { observeDocumentScroll } from "./scroll.js";
-import { RendererPool } from "./pool.js";
+import type { SurfaceDraw } from "./atlas.js";
+import type { RendererPool } from "./pool.js";
+import { Contour } from "./contour/renderer.js";
+import { mountSource } from "./contour/live.js";
+import type { GlassOptions } from "../types.js";
+let Physical: typeof RendererPool;
 import { isViewportAnchored } from "./presentation.js";
 import type { Snapshot } from "./pool.js";
 import type { GlassSettings, GlassCallbacks, GlassHandle } from "../types.js";
 
 interface View {
+  resolution: SurfaceResolution;
   host: HTMLElement;
   canvas: HTMLCanvasElement;
   settings: GlassSettings;
@@ -29,6 +44,29 @@ interface View {
   renderer?: RendererPool;
   presentationSelected?: boolean;
 }
+interface Motion {
+  animation: Animation;
+  source: boolean;
+  view: boolean;
+  placement?: Element;
+}
+const placementKeys = new Set([
+  "offset",
+  "computedOffset",
+  "easing",
+  "composite",
+  "transform",
+  "transformOrigin",
+  "opacity",
+  "translate",
+  "scale",
+  "rotate",
+  "borderRadius",
+  "borderTopLeftRadius",
+  "borderTopRightRadius",
+  "borderBottomLeftRadius",
+  "borderBottomRightRadius",
+]);
 let pool: RendererPool | undefined;
 let directOwner: View | undefined;
 const groups = new Map<HTMLElement, Backdrop>();
@@ -51,7 +89,10 @@ export function findBackdrop(host: HTMLElement): HTMLElement {
   }
   return document.body;
 }
-function releaseSource(canvas?: HTMLCanvasElement, liveSource?: LiveMediaSource) {
+function releaseSource(
+  canvas?: HTMLCanvasElement,
+  liveSource?: LiveMediaSource,
+) {
   if (liveSource) liveSource.dispose();
   else if (canvas) canvas.width = canvas.height = 0;
 }
@@ -72,15 +113,20 @@ class Backdrop {
   private preparingLiveSource = false;
   private templateChanges = new Set<Element>();
   private pendingPresentation:
-    { promise: Promise<void>; resolve: () => void } | undefined;
+    | { promise: Promise<void>; resolve: () => void }
+    | undefined;
   private appearance = new WeakMap<HTMLElement, boolean>();
   private imageStates = new WeakMap<
     HTMLImageElement,
     ReturnType<typeof rememberImageState>
   >();
+  private contour = new Contour(
+    () => this.queue.viewChanged(),
+    (e) => this.fail(e, false),
+  );
   private contextAvailable = pool?.available ?? true;
   private motionFrame = 0;
-  private animations: { animation: Animation; source: boolean }[] = [];
+  private animations: Motion[] = [];
   private active = true;
   private disposed = false;
   private media = matchMedia("(prefers-reduced-motion: reduce)");
@@ -136,9 +182,32 @@ class Backdrop {
           record.target instanceof Element
             ? record.target
             : record.target.parentElement;
-        if (!node || node.closest("[data-liquid-layer], [data-liquid-overlay]"))
+        if (!node || node.closest("[data-liquid-layer]")) continue;
+        // DOMTokenList and style setters can notify even for identical writes.
+        if (
+          record.oldValue !== null &&
+          (record.attributeName === "class" ||
+            record.attributeName === "style") &&
+          node.getAttribute(record.attributeName) === record.oldValue
+        )
           continue;
+        const moved = this.containedHost(node);
+        if (moved) view = true;
+        if (node.closest("[data-liquid-overlay]")) {
+          // A visibility/class change can start a Web Animation on the
+          // excluded ancestor. Continuous style writes already request draws.
+          if (moved && record.attributeName !== "style") motionChanged = true;
+          continue;
+        }
         const host = node.closest<HTMLElement>("[data-liquid-host]");
+        if (
+          !host &&
+          moved &&
+          node !== this.root &&
+          placementChange(record) &&
+          glassOnlyWrapper(node, moved)
+        )
+          continue;
         if (host) {
           if (host.dataset.liquidMode === "sharp") {
             view = true;
@@ -171,7 +240,7 @@ class Backdrop {
           !hardChange,
           localChangesOnly ? regional : undefined,
         );
-      if (view) this.queue.viewChanged();
+      if (view) this.queue.viewChanged(true);
     });
     this.mutation.observe(root, {
       subtree: true,
@@ -205,9 +274,17 @@ class Backdrop {
       "focusout",
     ])
       root.addEventListener(event, () => this.queue.viewChanged(), opts);
-    this.resize = new ResizeObserver(() => {
-      if (this.refreshAppearance()) this.detectMotion();
-      this.sourceChanged();
+    this.resize = new ResizeObserver((entries) => {
+      // Excluded overlays cannot change the captured pixels by resizing.
+      if (
+        entries.some(
+          ({ target }) =>
+            target === root || !target.closest("[data-liquid-overlay]"),
+        )
+      ) {
+        if (this.refreshAppearance()) this.detectMotion();
+        this.sourceChanged();
+      }
       this.queue.viewChanged();
     });
     this.resize.observe(root);
@@ -259,7 +336,12 @@ class Backdrop {
     );
     const settleMotion = (event: Event) => {
       const target = event.target instanceof Element ? event.target : null;
+      if (target && this.containedHost(target)) this.queue.viewChanged();
       const host = target?.closest<HTMLElement>("[data-liquid-host]");
+      if (target?.closest("[data-liquid-overlay]")) {
+        this.detectMotion();
+        return;
+      }
       const current = host ? hasCapturedAppearance(host) : true;
       const previous = host ? (this.appearance.get(host) ?? true) : true;
       if (host) this.appearance.set(host, current);
@@ -324,7 +406,6 @@ class Backdrop {
     this.intersection.observe(view.host);
     this.sourceChanged();
     this.visibility();
-    this.detectMotion();
   }
   attachPresentation(view: View) {
     if (view.presentationSelected) return;
@@ -335,7 +416,7 @@ class Backdrop {
       view.ready = false;
       view.callbacks.onError?.(error);
     };
-    view.renderer = new RendererPool(
+    view.renderer = new Physical(
       {
         onContextLost: () =>
           fail(new Error("WebGL context lost; waiting for restoration")),
@@ -370,6 +451,7 @@ class Backdrop {
     (view.renderer ?? pool)?.forget(view.canvas);
     view.renderer?.dispose();
     if (directOwner === view) directOwner = undefined;
+    this.contour.remove(view);
     this.views.delete(view);
     this.appearance.delete(view.host);
     this.resize.unobserve(view.host);
@@ -391,11 +473,13 @@ class Backdrop {
       [...this.views].some((v) => v.visible && v.settings.enabled);
     this.queue.setActive(this.active);
     if (!this.active) {
+      this.cancelSettle();
       this.viewportUpdates.cancel();
       this.finishPresentation();
     }
     for (const v of this.views)
       if (!this.active || !v.visible || !v.settings.enabled) {
+        this.contour.forget(v);
         (v.renderer ?? pool)?.forget(v.canvas);
         v.canvas.style.visibility = "hidden";
       }
@@ -404,32 +488,23 @@ class Backdrop {
   private refreshAppearance() {
     let changed = false;
     for (const view of this.views) {
+      if (view.settings.contentMode === "sharp") continue;
       const current = hasCapturedAppearance(view.host);
       if (current !== this.appearance.get(view.host)) changed = true;
       this.appearance.set(view.host, current);
     }
     return changed;
   }
+  private containedHost(node: Element) {
+    for (const { host } of this.views) if (node.contains(host)) return host;
+  }
   private placementAnimation(animation: Animation) {
     if (!(animation.effect instanceof KeyframeEffect)) return false;
-    const keys = new Set([
-      "offset",
-      "computedOffset",
-      "easing",
-      "composite",
-      "transform",
-      "translate",
-      "scale",
-      "rotate",
-      "borderRadius",
-      "borderTopLeftRadius",
-      "borderTopRightRadius",
-      "borderBottomLeftRadius",
-      "borderBottomRightRadius",
-    ]);
     return animation.effect
       .getKeyframes()
-      .every((frame) => Object.keys(frame).every((key) => keys.has(key)));
+      .every((frame) =>
+        Object.keys(frame).every((key) => placementKeys.has(key)),
+      );
   }
   private detectMotion() {
     if (this.motionFrame) {
@@ -439,15 +514,25 @@ class Backdrop {
     if (!this.active || this.media.matches || this.disposed) return;
     this.animations = this.root
       .getAnimations({ subtree: true })
-      .flatMap<{ animation: Animation; source: boolean }>((animation) => {
+      .flatMap<Motion>((animation) => {
         if (animation.playState !== "running") return [];
         const target =
           animation.effect instanceof KeyframeEffect
             ? animation.effect.target
             : null;
         if (target instanceof Element) {
-          if (target.closest("[data-liquid-layer], [data-liquid-overlay]"))
-            return [];
+          if (target.closest("[data-liquid-layer]")) return [];
+          const moved = this.containedHost(target);
+          const placement =
+            moved &&
+            animation.effect instanceof KeyframeEffect &&
+            affectsRimGeometry(animation.effect.getKeyframes())
+              ? target
+              : undefined;
+          if (target.closest("[data-liquid-overlay]"))
+            return moved
+              ? [{ animation, source: false, view: true, placement }]
+              : [];
           const host = target.closest<HTMLElement>("[data-liquid-host]");
           if (
             host &&
@@ -455,10 +540,20 @@ class Backdrop {
               (!hasCapturedAppearance(host) &&
                 this.placementAnimation(animation)))
           )
-            return target === host ? [{ animation, source: false }] : [];
+            return target === host
+              ? [{ animation, source: false, view: true, placement }]
+              : [];
+          if (moved) {
+            const source =
+              target === this.root ||
+              !this.placementAnimation(animation) ||
+              !glassOnlyWrapper(target, moved);
+            return [{ animation, source, view: true, placement }];
+          }
         }
-        return [{ animation, source: true }];
+        return [{ animation, source: true, view: false }];
       });
+    if (this.animations.some((motion) => motion.view)) this.queue.viewChanged();
     if (this.animations.length)
       this.motionFrame = requestAnimationFrame(() => this.tickMotion());
   }
@@ -469,7 +564,9 @@ class Backdrop {
       ({ animation }) => animation.playState === "running",
     );
     if (running.some((a) => a.source)) this.sourceChanged(true);
-    if (running.some((a) => !a.source)) this.queue.viewChanged();
+    // Include the final pose, even for a Web Animation with no CSS end event.
+    if (this.animations.some((a) => a.view)) this.queue.viewChanged();
+    this.animations = running;
     if (running.length)
       this.motionFrame = requestAnimationFrame(() => this.tickMotion());
   }
@@ -601,6 +698,18 @@ class Backdrop {
     this.sourceStartedAt = snapshot.startedAt;
     this.sourceValid = true;
   }
+  private settleTimer?: ReturnType<typeof setTimeout>;
+  private scheduleSettle = (delay: number) => {
+    if (this.settleTimer !== undefined) return;
+    this.settleTimer = setTimeout(() => {
+      this.settleTimer = undefined;
+      if (this.active && !this.disposed) this.queue.viewChanged();
+    }, Math.ceil(delay));
+  };
+  private cancelSettle() {
+    clearTimeout(this.settleTimer);
+    this.settleTimer = undefined;
+  }
   private render() {
     if (!this.texture || !this.sourceValid || !this.active || this.disposed)
       return;
@@ -617,11 +726,37 @@ class Backdrop {
           );
         } else if (result === "unsupported") this.sourceChanged();
       }
-      for (const view of this.views)
-        if (view.visible && view.settings.enabled)
-          this.attachPresentation(view);
-      if ([...this.views].some((view) => !view.renderer))
-        pool ??= new RendererPool({
+      const moving = this.animations.flatMap(({ animation, placement }) =>
+        placement && animation.playState === "running" ? [placement] : [],
+      );
+      const active = [];
+      for (const view of this.views) {
+        if (!view.settings.enabled) continue;
+        const animating = moving.some((node) => node.contains(view.host));
+        // A newly revealed surface can start animating one frame before
+        // IntersectionObserver reports the change. Draw its first pose now.
+        if (!view.visible) {
+          if (!animating) continue;
+          const r = view.host.getBoundingClientRect();
+          if (
+            !r.width ||
+            !r.height ||
+            r.right <= 0 ||
+            r.bottom <= 0 ||
+            r.left >= innerWidth ||
+            r.top >= innerHeight
+          )
+            continue;
+        }
+        if (view.settings.engine === "physical") this.attachPresentation(view);
+        active.push({ view, animating });
+      }
+      if (
+        active.some(
+          ({ view }) => view.settings.engine === "physical" && !view.renderer,
+        )
+      )
+        pool ??= new Physical({
           onContextLost: () => {
             for (const group of groups.values()) {
               group.contextAvailable = false;
@@ -643,16 +778,41 @@ class Backdrop {
             for (const group of groups.values()) group.fail(error);
           },
         });
-      for (const view of this.views) {
-        if (!view.visible || !view.settings.enabled) continue;
-        const result = (view.renderer ?? pool)?.draw(
-          view.host,
-          view.canvas,
-          this.root,
-          this.texture,
-          view.settings,
-        );
-        if (!result) continue;
+      const now = performance.now();
+      const batch: SurfaceDraw[] = [];
+      const pending = [];
+      const snapshot = {
+        image: this.texture.image,
+        revision: this.texture.version,
+        bounds: this.root.getBoundingClientRect(),
+      };
+      for (const { view, animating } of active) {
+        const result =
+          view.settings.engine === "contour"
+            ? this.contour.draw(
+                view,
+                snapshot,
+                now,
+                animating,
+                this.scheduleSettle,
+              )
+            : (view.renderer ?? pool)?.draw(
+                view.host,
+                view.canvas,
+                this.root,
+                this.texture,
+                view.settings,
+                batch,
+                view.resolution,
+                now,
+                animating,
+                this.scheduleSettle,
+              );
+        if (result) pending.push({ view, result });
+      }
+      pool?.flush(batch);
+      for (const { view, result } of pending) {
+        if (!this.views.has(view)) continue;
         const { reused, ...timing } = result;
         if (mediaReady) this.finishPresentation();
         if (!reused) view.renders++;
@@ -671,7 +831,10 @@ class Backdrop {
             sourceHeight: this.texture.image.height,
             ...timing,
             ...this.queue.metrics,
-            backend: "three-webgl2",
+            backend:
+              "backend" in result
+                ? (result.backend as "contour-webgl2" | "contour-webgpu")
+                : "three-webgl2",
           });
         }
       }
@@ -707,6 +870,8 @@ class Backdrop {
     if (this.disposed) return;
     this.disposed = true;
     this.finishPresentation();
+    this.cancelSettle();
+    this.contour.dispose();
     this.queue.dispose();
     this.viewportUpdates.dispose();
     this.abort.abort();
@@ -727,7 +892,17 @@ export function mountGlass(
   canvas: HTMLCanvasElement,
   settings: GlassSettings,
   callbacks: GlassCallbacks,
+  legacy?: typeof RendererPool,
+  source?: GlassOptions["getBackdrop"],
 ): GlassHandle {
+  if (legacy) Physical = legacy;
+  if (
+    source &&
+    settings.engine === "contour" &&
+    settings.contentMode === "sharp"
+  )
+    return mountSource(host, canvas, settings, callbacks, source);
+
   const root = findBackdrop(host);
   let group = groups.get(root);
   if (!group) {
@@ -735,6 +910,7 @@ export function mountGlass(
     groups.set(root, group);
   }
   const view: View = {
+    resolution: new SurfaceResolution(),
     host,
     canvas,
     settings,

@@ -78,6 +78,28 @@ async function cloneSingleNode<T extends HTMLElement>(
   }
 
   const clone = node.cloneNode(isSVGElement(node)) as T;
+  // A deep SVG clone keeps attributes but loses CSS from the document.
+  // Freeze computed paint only on paths that are absent from the HTML walk.
+  if (isSVGElement(node)) {
+    const paths = node.querySelectorAll("path");
+    const copies = clone.querySelectorAll("path");
+    paths.forEach((path, i) => {
+      const style = getComputedStyle(path);
+      for (const name of [
+        "opacity",
+        "stroke",
+        "stroke-opacity",
+        "stroke-width",
+        "stroke-dasharray",
+        "stroke-dashoffset",
+        "fill",
+        "fill-opacity",
+      ]) {
+        const value = style.getPropertyValue(name);
+        if (value) copies[i].style.setProperty(name, value);
+      }
+    });
+  }
   if (
     isInstanceOfElement(node, HTMLSourceElement) &&
     node.parentElement?.tagName === "PICTURE"

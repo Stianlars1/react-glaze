@@ -35,17 +35,33 @@ export function permitsRegionalCapture(document: Document): boolean {
   }
 }
 
-function onlyObjectPositionChanged(
+function onlyPropertiesChanged(
   oldValue: string | null,
-  element: HTMLImageElement,
+  element: HTMLElement,
+  properties: string[],
 ) {
-  const before = document.createElement("span").style;
-  const after = document.createElement("span").style;
-  before.cssText = oldValue ?? "";
-  after.cssText = element.getAttribute("style") ?? "";
-  before.removeProperty("object-position");
-  after.removeProperty("object-position");
-  return before.cssText === after.cssText;
+  const style = document.createElement("span").style;
+  function remaining(value: string | null) {
+    style.cssText = value ?? "";
+    for (const property of properties) style.removeProperty(property);
+    return style.cssText;
+  }
+  return remaining(oldValue) === remaining(element.getAttribute("style"));
+}
+
+export function placementChange(record: MutationRecord) {
+  return (
+    record.attributeName === "style" &&
+    record.target instanceof HTMLElement &&
+    onlyPropertiesChanged(record.oldValue, record.target, [
+      "transform",
+      "transform-origin",
+      "translate",
+      "scale",
+      "rotate",
+      "opacity",
+    ])
+  );
 }
 
 export function regionalChange(record: MutationRecord): Element | undefined {
@@ -64,7 +80,7 @@ export function regionalChange(record: MutationRecord): Element | undefined {
   if (["src", "srcset", "sizes", "alt"].includes(name)) return record.target;
   if (
     name === "style" &&
-    onlyObjectPositionChanged(record.oldValue, record.target)
+    onlyPropertiesChanged(record.oldValue, record.target, ["object-position"])
   )
     return record.target;
 }

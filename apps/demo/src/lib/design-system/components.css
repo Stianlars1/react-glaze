@@ -1,53 +1,48 @@
 .components-page {
-  max-width: var(--width-wide);
+  --studio-gutter: clamp(var(--space-4), 4.4vw, var(--space-8));
+  max-width: calc(var(--width-wide) * 1.33);
   margin-inline: auto;
-  padding: var(--space-6) var(--space-7);
+  padding: 0 var(--studio-gutter) var(--space-6);
+  position: relative;
   color: hsl(var(--foreground));
+  font-family: "Helvetica Neue", Arial, sans-serif;
 }
-.components-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-5);
-}
+.components-header,
+.studio-brand,
 .components-header nav {
   display: flex;
-  gap: var(--space-5);
-  font-size: 0.85rem;
+  align-items: center;
+}
+.components-header {
+  height: calc(var(--space-8) + var(--space-5));
+  justify-content: space-between;
+  border-bottom: var(--border-width) solid hsl(var(--border) / 0.64);
+  margin-bottom: var(--space-5);
+}
+.studio-brand {
+  gap: var(--space-3);
+}
+.studio-brand h1 {
+  margin: 0;
+  font: inherit;
+  font-size: 0.95rem;
+  font-weight: 500;
+  letter-spacing: -0.025em;
   color: hsl(var(--muted-foreground));
+  border-left: var(--border-width) solid hsl(var(--border));
+  padding-left: var(--space-3);
 }
-.components-header nav [aria-current] {
-  color: hsl(var(--foreground));
+.components-header nav {
+  gap: var(--space-4);
+  font-size: 0.88rem;
 }
-.components-intro {
-  padding-block: var(--space-8);
-  display: grid;
-  grid-template-columns: 1fr auto;
-  column-gap: var(--space-7);
-  align-items: end;
+.components-header a {
+  text-decoration: none;
 }
 .components-eyebrow {
-  font-size: 0.65rem;
-  letter-spacing: var(--tracking-label);
+  font-size: 0.75rem;
   color: hsl(var(--muted-foreground));
-  grid-column: 1/-1;
   margin-block: 0 var(--space-4);
-}
-.components-intro h1 {
-  font-size: clamp(2.8rem, 6vw, 5.3rem);
-  line-height: 1.02;
-  letter-spacing: -0.06em;
-  margin: 0;
-  font-weight: 600;
-}
-.components-intro h1 span {
-  color: hsl(var(--muted-foreground));
-}
-.components-intro > p:last-child {
-  font-size: 1rem;
-  line-height: var(--leading-body);
-  color: hsl(var(--muted-foreground));
-  margin: 0 0 var(--space-1);
 }
 .components-section-copy {
   max-width: var(--width-prose);
@@ -142,19 +137,13 @@
   color: hsl(var(--muted-foreground));
 }
 @media (max-width: 48rem) {
-  .components-page {
-    padding: var(--space-5) var(--space-4);
+  .components-header nav {
+    font-size: 0.78rem;
+    gap: var(--space-3);
   }
   .components-header {
-    flex-wrap: wrap;
-  }
-  .components-header nav {
-    gap: var(--space-4);
-  }
-  .components-intro {
-    grid-template-columns: 1fr;
-    gap: var(--space-5);
-    padding-block: var(--space-7);
+    height: var(--space-8);
+    margin-bottom: var(--space-3);
   }
   .components-core-copy {
     inset: var(--space-6) var(--space-4);
@@ -185,26 +174,50 @@
   margin-bottom: var(--space-8);
 }
 .components-tabs {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  position: absolute;
+  left: 50%;
+  top: calc(var(--space-5) - var(--space-1));
+  transform: translateX(-50%);
+  display: flex;
   align-items: center;
-  gap: var(--space-2);
-  border-top: var(--border-width) solid hsl(var(--border));
-  padding-top: var(--space-4);
-  margin-bottom: var(--space-5);
+  gap: var(--space-1);
 }
 .components-tabs button {
-  border: 0;
-  border-radius: var(--radius-md);
-  padding: var(--space-3) var(--space-4);
-  background: transparent;
+  min-height: calc(var(--space-6) + var(--space-3));
+  padding: var(--space-2) var(--space-4);
+  background: none;
   color: hsl(var(--muted-foreground));
+  border: 0;
+  border-radius: var(--radius-full);
+  font: inherit;
   font-size: 0.85rem;
   cursor: pointer;
+  white-space: nowrap;
 }
 .components-tabs button[aria-pressed="true"] {
-  background: hsl(var(--accent));
-  color: hsl(var(--foreground));
+  color: hsl(var(--background));
+  background: hsl(var(--foreground));
+}
+@media (max-width: 60rem) {
+  .components-tabs {
+    position: static;
+    transform: none;
+    justify-content: center;
+    margin-bottom: var(--space-4);
+  }
+  .components-tabs button {
+    flex: 1;
+    padding-inline: var(--space-1);
+    font-size: 0.8rem;
+  }
+}
+@media (max-width: 26rem) {
+  .components-header nav a:last-child {
+    display: none;
+  }
+  .components-tabs button {
+    white-space: normal;
+  }
 }
 .components-editor {
   min-width: 0;
@@ -484,5 +497,145 @@
   .components-code pre {
     padding: var(--space-4);
     font-size: 0.65rem;
+  }
+}
+
+.components-page .components-editor {
+  --playground-gap: clamp(var(--space-5), 3vw, var(--space-7));
+  font-family: inherit;
+}
+.components-editor .workspace-intro {
+  padding-block: 0 var(--space-4);
+  flex-flow: row wrap;
+  gap: var(--space-2);
+  align-items: center;
+}
+.components-editor .studio-modes {
+  display: flex;
+  align-items: center;
+  gap: var(--space-5);
+}
+.components-editor .studio-modes button[aria-pressed] {
+  background: none;
+  border: 0;
+  padding: 0;
+  color: hsl(var(--muted-foreground));
+  font-size: 0.96rem;
+  font-weight: 500;
+  letter-spacing: -0.025em;
+  border-radius: 0;
+}
+.components-editor .studio-modes button[aria-pressed="true"] {
+  text-decoration: underline;
+  text-underline-offset: var(--space-2);
+  color: hsl(var(--foreground));
+}
+.components-editor .preview {
+  height: clamp(23rem, calc(100svh - 25rem), 51rem);
+}
+.components-editor .glass-control[data-liquid-host] {
+  box-shadow: none;
+  background: transparent;
+}
+.components-editor .glass-control:not([aria-pressed="true"])::before {
+  background: hsl(var(--background) / 0.9);
+}
+.components-editor .inspector-title {
+  margin-bottom: var(--space-3);
+}
+.components-editor .inspector-title h2 {
+  font-size: 1.25rem;
+  letter-spacing: -0.04em;
+}
+.components-editor .preset-control {
+  margin-bottom: var(--space-3);
+}
+.components-editor .preview-toolbar {
+  justify-content: start;
+  align-items: center;
+  gap: var(--space-4);
+  margin: 0 0 var(--space-3);
+}
+.components-editor .preview-status {
+  margin: 0 0 0 auto;
+  font-family: "Glaze Mono", monospace;
+  font-size: 0.67rem;
+}
+.components-editor .drag-toolbar {
+  margin-block: var(--space-2) 0;
+}
+.components-editor .motion-toggle {
+  cursor: pointer;
+}
+.components-editor .slider-row output {
+  font:
+    0.72rem "Glaze Mono",
+    monospace;
+  color: hsl(var(--muted-foreground));
+}
+.components-editor .control-section {
+  gap: var(--space-3);
+}
+.components-editor .preview-panel {
+  top: var(--space-3);
+}
+.components-editor .study-heading {
+  margin-top: 0;
+}
+.components-editor .workspace-actions {
+  width: auto;
+  gap: var(--space-4);
+}
+.components-editor .slider-row input:focus-visible {
+  outline-offset: 0;
+}
+.components-editor .workspace-intro .visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+@media (max-width: 53.75rem) {
+  .components-editor .preview {
+    height: clamp(17rem, 52svh, 34rem);
+  }
+  .components-editor .workspace-intro {
+    gap: var(--space-1);
+    justify-content: space-between;
+  }
+  .components-editor .studio-modes {
+    gap: var(--space-3);
+  }
+  .components-editor .studio-modes button[aria-pressed] {
+    font-size: 0.85rem;
+  }
+  .components-editor .workspace-actions {
+    gap: var(--space-2);
+    font-size: 0.75rem;
+  }
+  .components-editor .preview-toolbar {
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+  .components-editor .preview-status {
+    font-size: 0.6rem;
+  }
+}
+@media (max-width: 26rem) {
+  .components-editor .workspace-actions .copy-action {
+    min-width: 44px;
+    padding-inline: var(--space-2);
+  }
+}
+@media (hover: hover) and (pointer: fine) {
+  .components-tabs button:hover:not([aria-pressed="true"]),
+  .components-editor .studio-modes button:hover {
+    color: hsl(var(--foreground));
+  }
+  .components-header nav a:hover {
+    text-decoration: underline;
+    text-underline-offset: var(--space-1);
   }
 }

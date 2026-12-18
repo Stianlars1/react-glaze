@@ -18,7 +18,8 @@ test("explicit component choices take precedence over a retained editor configur
 });
 
 test("invalid and missing component choices fall back without dropping a configuration", () => {
-  assert.equal(selectedComponent(new URLSearchParams("component=unknown")), "actions");
+  assert.equal(selectedComponent(new URLSearchParams()), "glass");
+  assert.equal(selectedComponent(new URLSearchParams("component=unknown")), "glass");
   assert.equal(
     selectedComponent(new URLSearchParams("component=unknown&config=%7B%7D")),
     "glass",

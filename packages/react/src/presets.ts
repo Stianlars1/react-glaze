@@ -2,6 +2,10 @@ import { SHAPES, hasFixedRadius } from "./shapes.js";
 import type { GlassSettings, GlassPreset, GlassOptions } from "./types.js";
 
 export const REFERENCE: Readonly<GlassSettings> = Object.freeze({
+  engine: "physical",
+  jelly: 0,
+  pressLift: 0,
+  edgeLight: 1,
   enabled: true,
   shape: "rounded",
   optics: "smooth",
@@ -22,10 +26,21 @@ export const REFERENCE: Readonly<GlassSettings> = Object.freeze({
   envMapIntensity: 1,
   exposure: 1,
   shadowOpacity: 0.16,
-  maxDpr: 1.5,
+  maxDpr: 2,
+});
+const LIQUID: Readonly<GlassSettings> = Object.freeze({
+  ...REFERENCE,
+  engine: "contour",
+  lighting: "responsive",
+  depth: 0.21,
+  thickness: 0.64,
+  ior: 1.29,
+  dispersion: 0.005,
 });
 export const PRESETS: Readonly<Record<GlassPreset, Readonly<GlassSettings>>> =
   Object.freeze({
+    liquid: LIQUID,
+    prism: Object.freeze({ ...LIQUID, dispersion: 0.012, edgeLight: 1.35 }),
     reference: REFERENCE,
     "optical-type": Object.freeze({
       ...REFERENCE,
@@ -40,14 +55,14 @@ export const PRESETS: Readonly<Record<GlassPreset, Readonly<GlassSettings>>> =
       lighting: "responsive",
     }),
     quiet: Object.freeze({
-      ...REFERENCE,
+      ...LIQUID,
       thickness: 0.45,
       ior: 1.25,
       depth: 0.2,
       shadowOpacity: 0.08,
     }),
     frosted: Object.freeze({
-      ...REFERENCE,
+      ...LIQUID,
       roughness: 0.22,
       thickness: 0.8,
       dispersion: 0,
@@ -56,6 +71,9 @@ export const PRESETS: Readonly<Record<GlassPreset, Readonly<GlassSettings>>> =
   });
 const bounds: Partial<Record<keyof GlassSettings, readonly [number, number]>> =
   {
+    jelly: [0, 1],
+    pressLift: [0, 1],
+    edgeLight: [0, 2],
     radius: [0, 1000],
     depth: [0.04, 1],
     roughness: [0, 1],
@@ -75,7 +93,7 @@ export function resolveSettings(props: GlassOptions): GlassSettings {
   const preset =
     props.preset && Object.hasOwn(PRESETS, props.preset)
       ? PRESETS[props.preset]
-      : REFERENCE;
+      : LIQUID;
   const result = { ...preset };
   for (const key of Object.keys(REFERENCE) as (keyof GlassSettings)[]) {
     const value = props[key];
@@ -88,6 +106,8 @@ export function resolveSettings(props: GlassOptions): GlassSettings {
         });
     } else if (key === "enabled" && typeof value === "boolean")
       result.enabled = value;
+    else if (key === "engine" && (value === "physical" || value === "contour"))
+      result.engine = value;
     else if (key === "optics" && (value === "smooth" || value === "reference"))
       result.optics = value;
     else if (

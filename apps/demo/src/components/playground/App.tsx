@@ -12,9 +12,13 @@ import { BackgroundPicker } from "./BackgroundPicker";
 import { useCustomBackground } from "./useCustomBackground";
 import { useCopyFeedback } from "./useCopyFeedback";
 import { GlassPreview } from "./GlassPreview";
+import { SliderStudy } from "./SliderStudy";
 import { CodePanel } from "./CodePanel";
 
 export function App({ active }: { active: boolean }) {
+  const [study, setStudy] = useState(
+    () => new URLSearchParams(location.search).get("study") === "slider",
+  );
   const [state, setState] = useState(readPlaygroundState);
   const [previewRevision, setPreviewRevision] = useState(0);
   const custom = useCustomBackground();
@@ -46,6 +50,8 @@ export function App({ active }: { active: boolean }) {
   const shareUrl = new URL(location.href);
   shareUrl.searchParams.set("component", "glass");
   shareUrl.searchParams.set("config", JSON.stringify(shareableState(state)));
+  if (study) shareUrl.searchParams.set("study", "slider");
+  else shareUrl.searchParams.delete("study");
   const shareHref = shareUrl.href;
   useEffect(() => {
     if (!active || location.href === shareHref) return;
@@ -69,12 +75,27 @@ export function App({ active }: { active: boolean }) {
       >
         <div className="workspace" tabIndex={-1}>
           <div className="workspace-intro">
-            <div>
-              <h2 id="glass-editor-title">Liquid Glass editor</h2>
-              <p>Choose a scene. Shape the glass. Take it with you.</p>
+            <h2 className="visually-hidden" id="glass-editor-title">
+              Liquid Glass editor
+            </h2>
+            <div className="studio-modes" role="group" aria-label="Workspace">
+              <button
+                type="button"
+                aria-pressed={!study}
+                onClick={() => setStudy(false)}
+              >
+                Editor
+              </button>
+              <button
+                type="button"
+                aria-pressed={study}
+                onClick={() => setStudy(true)}
+              >
+                Slider study
+              </button>
             </div>
             <div className="workspace-actions">
-              <a href="#code">Get the code</a>
+              {!study && <a href="#code">View code</a>}
               <CopyButton
                 label="Copy link"
                 copied={
@@ -97,58 +118,75 @@ export function App({ active }: { active: boolean }) {
               </span>
             </div>
           </div>
-          <div className="editor-layout">
-            <GlassPreview
-              key={previewRevision}
-              state={state}
-              setState={setState}
-              custom={custom.image}
-              onPreset={choosePreset}
-              onReference={() => {
-                backgroundRevision.current++;
-              }}
-            >
-              <BackgroundPicker
-                selected={state.background}
-                custom={custom.image}
-                loading={custom.loading}
-                error={custom.error}
-                onSelect={chooseBackground}
-                onShuffle={shuffle}
-                onUpload={async (file) => {
-                  const selection = ++backgroundRevision.current;
-                  if (
-                    (await custom.load(file)) &&
-                    selection === backgroundRevision.current
-                  )
+          {study ? (
+            <SliderStudy />
+          ) : (
+            <>
+              <div className="editor-layout">
+                <GlassPreview
+                  key={previewRevision}
+                  state={state}
+                  setState={setState}
+                  custom={custom.image}
+                  onPreset={(preset) => {
+                    choosePreset(preset);
                     setState((s) => ({
                       ...s,
-                      background: "custom",
-                      referenceLayout: false,
+                      settings: {
+                        ...s.settings,
+                        jelly: state.settings.jelly,
+                        pressLift: state.settings.pressLift,
+                        edgeLight: state.settings.edgeLight,
+                      },
                     }));
-                }}
-                onRemove={() => {
-                  backgroundRevision.current++;
-                  custom.remove();
-                  setState((s) => ({
-                    ...s,
-                    background:
-                      s.background === "custom" ? "soft" : s.background,
-                  }));
-                }}
-              />
-            </GlassPreview>
-            <Controls
-              state={state}
-              setState={setState}
-              onPreset={choosePreset}
-              onReset={() => replaceState(initialState)}
-            />
-          </div>
-          <div className="workspace-output">
-            <CodePanel state={state} />
-            <SavedConfiguration state={state} onLoad={replaceState} />
-          </div>
+                  }}
+                  onReference={() => {
+                    backgroundRevision.current++;
+                  }}
+                >
+                  <BackgroundPicker
+                    selected={state.background}
+                    custom={custom.image}
+                    loading={custom.loading}
+                    error={custom.error}
+                    onSelect={chooseBackground}
+                    onShuffle={shuffle}
+                    onUpload={async (file) => {
+                      const selection = ++backgroundRevision.current;
+                      if (
+                        (await custom.load(file)) &&
+                        selection === backgroundRevision.current
+                      )
+                        setState((s) => ({
+                          ...s,
+                          background: "custom",
+                          referenceLayout: false,
+                        }));
+                    }}
+                    onRemove={() => {
+                      backgroundRevision.current++;
+                      custom.remove();
+                      setState((s) => ({
+                        ...s,
+                        background:
+                          s.background === "custom" ? "soft" : s.background,
+                      }));
+                    }}
+                  />
+                </GlassPreview>
+                <Controls
+                  state={state}
+                  setState={setState}
+                  onPreset={choosePreset}
+                  onReset={() => replaceState(initialState)}
+                />
+              </div>
+              <div className="workspace-output">
+                <CodePanel state={state} />
+                <SavedConfiguration state={state} onLoad={replaceState} />
+              </div>
+            </>
+          )}
         </div>
       </section>
     </ControlMaterial>

@@ -12,9 +12,9 @@ import { GroupExample } from "./GroupExample";
 import { MenuPlayground } from "./MenuPlayground";
 
 const choices: ReadonlyArray<{ id: ComponentView; label: string }> = [
+  { id: "glass", label: "Liquid Glass" },
   { id: "actions", label: "Split actions" },
   { id: "menu", label: "Morphing menu" },
-  { id: "glass", label: "Liquid Glass" },
 ];
 
 export function ComponentsExplorer() {

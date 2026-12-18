@@ -95,7 +95,7 @@ export function MaterialStage() {
           type="button"
           className="landing-glass demo-pill"
           {...landingPill}
-          preset={frosted ? "frosted" : "reference"}
+          preset={frosted ? "frosted" : "liquid"}
           aria-label="A different feeling. Toggle frosted glass"
           aria-pressed={frosted}
           aria-describedby={`${instructionId} ${materialId}`}

@@ -26,32 +26,24 @@ export default function ComponentsPage() {
   return (
     <div className="components-page">
       <header className="components-header">
-        <Link href="/" className="landing-brand" aria-label="React Glaze home">
-          <BrandIcon />
-          <span>React Glaze</span>
-        </Link>
-        <nav aria-label="React Glaze">
-          <Link href="/">Home</Link>
-          <Link href="/components" aria-current="page">
-            Components
+        <div className="studio-brand">
+          <Link
+            href="/"
+            className="landing-brand"
+            aria-label="React Glaze home"
+          >
+            <BrandIcon />
+            <span>React Glaze</span>
           </Link>
+          <h1>Studio</h1>
+        </div>
+        <nav aria-label="React Glaze">
           <Link href="/showcase">Showcase</Link>
+          <a href="https://github.com/Stianlars1/react-glaze">GitHub</a>
+          <a href="https://www.npmjs.com/package/react-glaze">npm</a>
         </nav>
       </header>
       <main>
-        <div className="components-intro">
-          <p className="components-eyebrow">REACT GLAZE / COMPONENTS</p>
-          <h1>
-            One material.
-            <br />
-            <span>Made to move.</span>
-          </h1>
-          <p>
-            Composable glass surfaces and fluid menus.
-            <br />
-            Native controls, shared motion, your content.
-          </p>
-        </div>
         <Suspense fallback={<ComponentsExplorerFallback />}>
           <ComponentsExplorer />
         </Suspense>

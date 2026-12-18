@@ -101,42 +101,6 @@ export function GlassPreview({
     state.background !== "optical-type" && loadedImage !== imageSrc;
   return (
     <section className="preview-panel" aria-label="Live preview">
-      <div className="preview-toolbar">
-        <div className="segmented" role="group" aria-label="Glass effect">
-          <GlassButton
-            aria-pressed={state.settings.enabled}
-            onClick={() =>
-              setState((s) => ({
-                ...s,
-                settings: { ...s.settings, enabled: true },
-              }))
-            }
-          >
-            With glass
-          </GlassButton>
-          <GlassButton
-            aria-pressed={!state.settings.enabled}
-            onClick={() =>
-              setState((s) => ({
-                ...s,
-                settings: { ...s.settings, enabled: false },
-              }))
-            }
-          >
-            Without glass
-          </GlassButton>
-        </div>
-        <label className="motion-toggle">
-          <input
-            type="checkbox"
-            checked={state.motion}
-            onChange={(e) =>
-              setState((s) => ({ ...s, motion: e.target.checked }))
-            }
-          />
-          Animate background
-        </label>
-      </div>
       <div
         ref={stageRef}
         className="preview"
@@ -186,9 +150,7 @@ export function GlassPreview({
               ? () => {
                   setClicks((n) => n + 1);
                   if (isLandingPill)
-                    onPreset(
-                      state.preset === "frosted" ? "reference" : "frosted",
-                    );
+                    onPreset(state.preset === "frosted" ? "liquid" : "frosted");
                 }
               : undefined
           }
@@ -238,28 +200,52 @@ export function GlassPreview({
           Center
         </GlassButton>
       </div>
-      <div className="preview-status">
-        <span role="status">
-          {imageFailed
-            ? "Image could not load. Choose another scene or reload."
-            : error
-              ? "Could not render glass. Reload to try again."
-              : imageLoading
-                ? "Loading scene..."
-                : !state.settings.enabled
-                  ? "Glass off"
-                  : ready
-                    ? state.preset === "frosted"
-                      ? "Frosted glass"
-                      : "Glass ready"
-                    : "Preparing glass..."}
-        </span>
-        <span aria-live="polite">
-          {isButton ? `Clicks: ${clicks}` : "Native HTML content"}
-        </span>
+      <div className="preview-toolbar">
+        <label className="motion-toggle">
+          <input
+            type="checkbox"
+            checked={state.settings.enabled}
+            onChange={(e) => {
+              const enabled = e.target.checked;
+              setState((s) => ({ ...s, settings: { ...s.settings, enabled } }));
+            }}
+          />
+          Glass
+        </label>
+        <label className="motion-toggle">
+          <input
+            type="checkbox"
+            checked={state.motion}
+            onChange={(e) => {
+              const motion = e.target.checked;
+              setState((s) => ({ ...s, motion }));
+            }}
+          />
+          Animate background
+        </label>
+        <div className="preview-status">
+          <span role="status">
+            {imageFailed
+              ? "Image could not load. Choose another scene or reload."
+              : error
+                ? "Could not render glass. Reload to try again."
+                : imageLoading
+                  ? "Loading scene..."
+                  : !state.settings.enabled
+                    ? "Glass off"
+                    : ready
+                      ? state.preset === "frosted"
+                        ? "Frosted glass"
+                        : "Glass ready"
+                      : "Preparing glass..."}
+          </span>
+          <span className="visually-hidden" aria-live="polite">
+            {isButton ? `Clicks: ${clicks}` : ""}
+          </span>
+        </div>
       </div>
       {children}
-      <GlassDetails className="scene-tools" title="Compare with the original">
+      <GlassDetails className="scene-tools" title="Optical Type reference">
         {" "}
         <div className="reference-toolbar">
           <GlassButton onClick={matchReference}>Match Optical Type</GlassButton>

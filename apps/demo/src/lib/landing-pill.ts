@@ -4,7 +4,7 @@ export const landingPill = {
   shape: "pill",
   width: 280,
   height: "auto",
-  preset: "reference",
+  preset: "liquid",
   lighting: "responsive",
   rimLight: { mode: "pointer", onLeave: "hold" },
   contentMode: "sharp",

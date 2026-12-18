@@ -157,7 +157,8 @@ test("custom background fallback keeps the selected rim configuration", () => {
 test("fresh and malformed queries use the exact landing pill material", () => {
   for (const search of ["", "?config={"]) {
     const state = readInitialState(search);
-    assert.equal(state.preset, "reference");
+    assert.equal(state.preset, "liquid");
+    assert.equal(state.settings.engine,"contour");
     assert.equal(state.background, "soft");
     assert.equal(state.width, 280);
     assert.equal(state.height, "auto");

@@ -28,6 +28,7 @@ export function createQueue<T>({
     revision = 0,
     dirty = false,
     viewDirty = false,
+    followView = false,
     inFlight = false,
     disposed = false,
     active = true;
@@ -93,7 +94,10 @@ export function createQueue<T>({
       );
     }
     if (viewDirty) {
-      viewDirty = false;
+      // An author's rAF can write just before this flush. Keep one frame
+      // queued for the next write. The renderer reuses a stationary pose.
+      viewDirty = followView;
+      followView = false;
       render();
     }
     schedule();
@@ -108,9 +112,10 @@ export function createQueue<T>({
       dirty = true;
       schedule();
     },
-    viewChanged() {
+    viewChanged(follow = false) {
       if (disposed) return;
       viewDirty = true;
+      followView ||= follow;
       schedule();
     },
     setActive(next: boolean) {
@@ -119,6 +124,7 @@ export function createQueue<T>({
       revision++;
       dirty = true;
       viewDirty = false;
+      followView = false;
       if (staged) discard(staged.value);
       staged = null;
       if (!active && timer) {

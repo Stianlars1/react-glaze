@@ -6,6 +6,7 @@ import {
   LiquidGlass,
   normalizeGlassSettings,
   REFERENCE,
+  PRESETS,
 } from "../dist/index.js";
 
 test("package imports and renders on the server without browser globals", () => {
@@ -63,7 +64,7 @@ test("untrusted configuration cannot create invalid materials or inherited prese
   assert.equal(result.ior, 2.333);
   assert.equal(result.roughness, 0);
   assert.equal(result.maxDpr, REFERENCE.maxDpr);
-  assert.equal(result.depth, REFERENCE.depth);
+  assert.equal(result.depth, PRESETS.liquid.depth);
   assert.equal(result.color, "#ffffff");
   assert.equal(result.shape, "rounded");
   assert.equal(result.enabled, true);
@@ -94,7 +95,7 @@ test("Optical Type selects the original optical lens without imposing dimensions
   assert.equal(settings.thickness, 1.25);
   assert.equal(settings.lighting, "studio");
   assert.equal(normalizeGlassSettings({preset: "optical-flow"}).lighting, "responsive");
-  assert.equal(normalizeGlassSettings({lighting: "unknown"}).lighting, "studio");
+  assert.equal(normalizeGlassSettings({lighting: "unknown"}).lighting, PRESETS.liquid.lighting);
   assert.equal(
     normalizeGlassSettings({ preset: "optical-type", optics: "smooth" }).optics,
     "smooth",
@@ -129,4 +130,17 @@ test("shape defaults use one deduplicated low-specificity CSS resource", () => {
 test("CSS dimension keywords are forwarded without numeric conversion", () => {
   const html = renderToStaticMarkup(createElement(LiquidGlass, {width: "fit-content", height: "auto"}, "Size"));
   assert.match(html, /width:fit-content;height:auto/);
+});
+
+
+test("Contour is default with optional motion and a physical compatibility path", () => {
+  const defaults = normalizeGlassSettings({});
+  assert.equal(defaults.engine, "contour");
+  assert.equal(defaults.jelly, 0);
+  assert.equal(defaults.pressLift, 0);
+  assert.equal(normalizeGlassSettings({ preset: "reference" }).engine, "physical");
+  const high = normalizeGlassSettings({jelly:4,pressLift:-2,edgeLight:3});
+  assert.deepEqual([high.jelly,high.pressLift,high.edgeLight],[1,0,2]);
+  const html = renderToStaticMarkup(createElement(LiquidGlass, {as:"button",pressLift:0.5,jelly:0.2,getBackdrop:()=>null},"Go"));
+  assert.doesNotMatch(html,/pressLift=|jelly=|getBackdrop=/i);
 });

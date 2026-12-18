@@ -1,0 +1,46 @@
+# React Glaze
+
+> react-glaze is the MIT-licensed React 19 package for liquid glass in React and Next.js. Version 0.4.0 introduces the Contour renderer. Use the public ESM entrypoint and native elements.
+
+## Canonical sources
+
+- [API and limitations](https://github.com/Stianlars1/react-glaze/blob/main/packages/react/README.md)
+- [Integration and migration](https://github.com/Stianlars1/react-glaze/blob/main/docs/adoption.md)
+- [Types](https://github.com/Stianlars1/react-glaze/blob/main/packages/react/src/types.ts)
+- [Component guide](https://github.com/Stianlars1/react-glaze/blob/main/docs/components.md)
+- [Studio with copyable JSX](https://react-glaze.app/components)
+- [Slider and local image comparison](https://react-glaze.app/components?component=glass&study=slider)
+- [npm](https://www.npmjs.com/package/react-glaze)
+
+## Start here
+
+Install react-glaze using the project's package manager. Check the resolved version and its declarations. Prefer the installed contract over examples from a newer branch. No provider, global stylesheet or Three.js runtime installation is required.
+
+```tsx
+'use client'
+import { LiquidGlass } from 'react-glaze'
+
+export function Save({ onSave }: { onSave: () => void }) {
+  return (
+    <LiquidGlass as="button" type="button" shape="pill" preset="liquid"
+      pressLift={0.25} onClick={onSave} style={{ padding: '12px 24px' }}>
+      Save
+    </LiquidGlass>
+  )
+}
+```
+
+## Decisions
+
+- LiquidGlass is a div by default. Use as="button" for actions and as="a" with href for navigation. Keep keyboard behavior and accessible labels. Never nest interactive elements.
+- LiquidGlassMenu, LiquidGlassActions, LiquidGlassGroup and LiquidGlassSurface support morphing controls. Their physical renderer and motion props differ from LiquidGlass.
+- Start with preset="liquid" for responsive edges, "prism" for stronger separation, "quiet" for restrained controls or "frosted" for softer backgrounds. Use preset="reference" to retain the former default. "optical-type" and "optical-flow" preserve the earlier optical lens.
+- LiquidGlass defaults to engine="contour" with WebGPU and a WebGL2 fallback. engine="physical" selects the classic path. Match the old material explicitly when needed. Keep contentMode="sharp" for text and controls.
+- jelly and pressLift range from 0 to 1 and start at 0. Try jelly={0.2} on a translated lens. It does not implement dragging. Try pressLift={0.25} on a native button. Do not apply lift to links or panels. edgeLight ranges from 0 to 2. dispersion starts at 0.005 on liquid. rimLight is a separate decorative option.
+- Use a bounded, opaque parent with real content behind the glass. Automatic capture is asynchronous. Exclude overlays with data-liquid-overlay. A moving image and a moving lens have different costs.
+- For a controlled dynamic canvas use a stable getBackdrop callback on sharp Contour surfaces. Return { image, bounds, revision } or null. Supply an origin-clean HTMLCanvasElement or decoded HTMLImageElement and its painted viewport rectangle in CSS pixels. Increment revision on pixel changes. Moving the rectangle does not require a texture upload. The callback runs on visible animation frames. Share it across lenses on the same plane.
+- Preserve readable fallback styles. Test disabled, focus, keyboard, reduced motion, loading, errors and rapid transitions on a real browser. Check that the image inside the lens stays aligned. Callback rate alone cannot prove correct glass. Never assume arbitrary cross-origin pixels, video, masks, perspective, iframes or closed shadow trees are captured correctly.
+
+## Upgrade review
+
+Inventory imports, wrappers, generated snippets and presets. Update the lockfile using the existing package manager. Compare screenshots and interactions before and after. Scope changes to necessary controls. Report chosen presets, remaining classic consumers, browser evidence and any unverified devices.

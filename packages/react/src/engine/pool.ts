@@ -3,13 +3,19 @@ import { createMaterial, createShadow, updateMaterial } from "./material.js";
 import { Runner } from "./gl/context.js";
 import { GLASS, GLASS_SHADOW, SOURCES } from "./gl/captured.js";
 import { compose, invert4, orthographic, type Vec3 } from "./gl/math.js";
-import { objectUniforms, physicalProgram, physicalUniforms } from "./gl/physical.js";
+import {
+  objectUniforms,
+  physicalProgram,
+  physicalUniforms,
+} from "./gl/physical.js";
 import type { CanvasTexture } from "./gl/texture.js";
 import type { Geometry } from "./gl/geometry.js";
 import { WORLD_WIDTH } from "./geometry.js";
-import { GeometryCache, layoutDimension } from "./geometry-cache.js";
+import { GeometryCache } from "./geometry-cache.js";
+import { drawAtlas, type SurfaceDraw } from "./atlas.js";
+import { surfaceLayout } from "./surface-layout.js";
 import { createOpticalMaterial } from "./sampling.js";
-import { boundedPixelRatio, drawingBufferSize } from "./resolution.js";
+import { type SurfaceResolution, drawingBufferSize } from "./resolution.js";
 import { sameFrame, type FrameState } from "./frame-state.js";
 import type { GlassSettings } from "../types.js";
 import type { LiveMediaSource } from "./live-media-source.js";
@@ -30,11 +36,13 @@ interface PoolCallbacks {
 export class RendererPool {
   private runner: Runner;
   // The camera sits at z = 12 looking down -z (OrthographicCamera, near 0.1, far 30).
-  private view = invert4(compose({ x: 0, y: 0, z: 12 }, { x: 0, y: 0, z: 0 }, { x: 1, y: 1, z: 1 }));
+  private view = invert4(
+    compose({ x: 0, y: 0, z: 12 }, { x: 0, y: 0, z: 0 }, { x: 1, y: 1, z: 1 }),
+  );
   private optical = createOpticalMaterial();
   private material = createMaterial();
   private shadow = createShadow();
-  private geometries = new GeometryCache();
+  private geometries = new GeometryCache(32);
   private abort = new AbortController();
   private disposed = false;
   private contextLost = false;
@@ -93,6 +101,11 @@ export class RendererPool {
     root: HTMLElement,
     texture: CanvasTexture,
     s: GlassSettings,
+    batch: SurfaceDraw[],
+    resolution: SurfaceResolution,
+    now: number,
+    animating: boolean,
+    scheduleSettle: (delay: number) => void,
   ) {
     if (this.disposed || this.contextLost) return;
     const rect = host.getBoundingClientRect(),
@@ -107,38 +120,42 @@ export class RendererPool {
       return;
     }
     const hostStyle = getComputedStyle(host);
-    const radii = resolveRadii(rect.width, rect.height, hostStyle);
-    if (s.shape === "lens" && !isFullEllipse(rect.width, rect.height, radii))
+    const {
+      layoutWidth,
+      layoutHeight,
+      pad,
+      repeatX,
+      repeatY,
+      offsetX,
+      offsetY,
+      centerX,
+      centerY,
+    } = surfaceLayout(host, hostStyle, rect, rootRect);
+    const radii = resolveRadii(layoutWidth, layoutHeight, hostStyle);
+    if (s.shape === "lens" && !isFullEllipse(layoutWidth, layoutHeight, radii))
       s = { ...s, shape: "rounded" };
     const sourceLens = s.optics === "reference" && s.shape === "lens";
     const lensScaleX =
       sourceLens && rootRect.width < rootRect.height ? 1.1 : 1.08;
     const worldWidth = sourceLens ? 2 * 1.42 * lensScaleX : WORLD_WIDTH;
-    const layoutWidth = layoutDimension(rect.width),
-      layoutHeight = layoutDimension(rect.height);
-    const pad = 24,
-      cssWidth = layoutWidth + pad * 2,
+    const cssWidth = layoutWidth + pad * 2,
       cssHeight = layoutHeight + pad * 2;
-    const dpr = boundedPixelRatio(
+    const dpr = resolution.ratio(
         cssWidth,
         cssHeight,
         Math.min(devicePixelRatio || 1, s.maxDpr),
+        rect,
+        rootRect,
+        now,
+        animating,
+        scheduleSettle,
       ),
       unit = worldWidth / layoutWidth,
       worldH = layoutHeight * unit;
     const width = Math.max(1, Math.floor(cssWidth * dpr)),
       height = Math.max(1, Math.floor(cssHeight * dpr));
-    const repeatX = cssWidth / rootRect.width,
-      repeatY = cssHeight / rootRect.height,
-      offsetX = (rect.left - pad - rootRect.left) / rootRect.width,
-      offsetY =
-        1 - (rect.top - pad - rootRect.top + cssHeight) / rootRect.height,
-      sceneX =
-        (rect.left + rect.width / 2 - rootRect.left - rootRect.width / 2) *
-        unit,
-      sceneY =
-        (rootRect.top + rootRect.height / 2 - rect.top - rect.height / 2) *
-        unit;
+    const sceneX = centerX * unit,
+      sceneY = centerY * unit;
     const borderLeft = parseFloat(hostStyle.borderLeftWidth),
       borderTop = parseFloat(hostStyle.borderTopWidth);
     const frame: FrameState = {
@@ -152,6 +169,8 @@ export class RendererPool {
       // Preserve exact sampling coordinates; geometry's existing 1/64px
       // normalization must not hide fractional optical movement.
       inputs: [
+        layoutWidth,
+        layoutHeight,
         rect.width,
         rect.height,
         rootRect.width,
@@ -196,110 +215,117 @@ export class RendererPool {
     // presentation below may make this destination reusable again.
     this.forget(canvas);
     const direct = canvas === this.runner.canvas;
-    const buffer = direct
-      ? { width, height }
-      : drawingBufferSize(this.bufferWidth, this.bufferHeight, width, height);
-    if (
-      buffer.width !== this.bufferWidth ||
-      buffer.height !== this.bufferHeight
-    ) {
-      // three's setDrawingBufferSize(width, height, 1).
-      this.runner.canvas.width = Math.floor(buffer.width);
-      this.runner.canvas.height = Math.floor(buffer.height);
-      this.bufferWidth = buffer.width;
-      this.bufferHeight = buffer.height;
-    }
-    const left = -worldWidth / 2 - pad * unit,
-      top = worldH / 2 + pad * unit;
-    const projection = orthographic(left, -left, top, -top, 0.1, 30);
-    const geometry = this.geometries.get(
-      rect.width,
-      rect.height,
-      s,
-      s.shape === "lens" ? undefined : radii,
-    );
-    const meshScale = sourceLens
-      ? {
-          x: lensScaleX,
-          y: (lensScaleX * layoutHeight) / layoutWidth,
-          z: s.depth,
-        }
-      : { x: 1, y: 1, z: 1 };
-    const meshRotation = { x: 0, y: 0, z: s.shape === "lens" ? -0.1 : 0 };
-    updateMaterial(this.material, s);
-    this.shadow.opacity = s.shadowOpacity;
-    if (s.optics === "reference" && s.shape === "lens") {
-      this.shadow.scale = { x: 3.8, y: 3.8, z: 1 };
-      this.shadow.position = { x: 0.11, y: -0.13, z: -0.52 };
-    } else {
-      this.shadow.scale = { x: WORLD_WIDTH * 1.15, y: worldH * 1.2, z: 1 };
-      this.shadow.position = { x: 0.04, y: -0.05, z: -0.52 };
-    }
-    texture.repeat.set(repeatX, repeatY);
-    texture.offset.set(offsetX, offsetY);
-    this.optical.update(texture, s, sceneX, sceneY);
-    for (const [key, value] of Object.entries(layerStyle))
-      if (canvas.style.getPropertyValue(key) !== value)
-        canvas.style.setProperty(key, value);
-    if (canvas.width !== width) canvas.width = width;
-    if (canvas.height !== height) canvas.height = height;
-    const start = performance.now();
-    this.render(width, height, projection, geometry, {
-      position: { x: 0, y: 0, z: 0.32 },
-      rotation: meshRotation,
-      scale: meshScale,
-    }, s.exposure);
-    const renderMs = performance.now() - start;
-    if (direct) {
-      canvas.style.visibility = "visible";
+    const result = { reused: false, renderMs: 0, copyMs: 0, geometryCount: 0 };
+    const draw = (x: number, y: number) => {
+      const left = -worldWidth / 2 - pad * unit,
+        top = worldH / 2 + pad * unit;
+      const projection = orthographic(left, -left, top, -top, 0.1, 30);
+      const geometry = this.geometries.get(
+        layoutWidth,
+        layoutHeight,
+        s,
+        s.shape === "lens" ? undefined : radii,
+      );
+      const meshScale = sourceLens
+        ? {
+            x: lensScaleX,
+            y: (lensScaleX * layoutHeight) / layoutWidth,
+            z: s.depth,
+          }
+        : { x: 1, y: 1, z: 1 };
+      const meshRotation = { x: 0, y: 0, z: s.shape === "lens" ? -0.1 : 0 };
+      updateMaterial(this.material, s);
+      this.shadow.opacity = s.shadowOpacity;
+      if (s.optics === "reference" && s.shape === "lens") {
+        this.shadow.scale = { x: 3.8, y: 3.8, z: 1 };
+        this.shadow.position = { x: 0.11, y: -0.13, z: -0.52 };
+      } else {
+        this.shadow.scale = { x: WORLD_WIDTH * 1.15, y: worldH * 1.2, z: 1 };
+        this.shadow.position = { x: 0.04, y: -0.05, z: -0.52 };
+      }
+      texture.repeat.set(repeatX, repeatY);
+      texture.offset.set(offsetX, offsetY);
+      this.optical.update(texture, s, sceneX, sceneY);
+      const start = performance.now();
+      this.render(
+        x,
+        y,
+        width,
+        height,
+        projection,
+        geometry,
+        {
+          position: { x: 0, y: 0, z: 0.32 },
+          rotation: meshRotation,
+          scale: meshScale,
+        },
+        s.exposure,
+      );
+      result.renderMs = performance.now() - start;
+      result.geometryCount = this.geometries.size;
+    };
+    const present = (x: number, y: number) => {
+      if (!direct) {
+        const context = canvas.getContext("2d");
+        if (!context) throw new Error("Canvas 2D is unavailable");
+        const start = performance.now();
+        // A full replacement also clears the transparent margin.
+        context.globalCompositeOperation = "copy";
+        context.drawImage(
+          this.runner.canvas,
+          x,
+          this.bufferHeight - y - height,
+          width,
+          height,
+          0,
+          0,
+          width,
+          height,
+        );
+        result.copyMs = performance.now() - start;
+      }
+      if (canvas.style.visibility !== "visible")
+        canvas.style.visibility = "visible";
       this.frames.set(canvas, {
         ...frame,
         settings: { ...s },
         style: canvas.style.cssText,
       });
-      return {
-        reused: false,
-        renderMs,
-        copyMs: 0,
-        geometryCount: this.geometries.size,
-      };
-    }
-    const context = canvas.getContext("2d");
-    if (!context) throw new Error("Canvas 2D is unavailable");
-    const copyStart = performance.now();
-    context.clearRect(0, 0, width, height);
-    // WebGL's viewport starts at the bottom; Canvas 2D's image starts at the top.
-    context.drawImage(
-      this.runner.canvas,
-      0,
-      this.bufferHeight - height,
-      width,
-      height,
-      0,
-      0,
-      width,
-      height,
-    );
-    const copyMs = performance.now() - copyStart;
-    if (canvas.style.visibility !== "visible")
-      canvas.style.visibility = "visible";
-    this.frames.set(canvas, {
-      ...frame,
-      settings: { ...s },
-      style: canvas.style.cssText,
-    });
-    return {
-      reused: false,
-      renderMs,
-      copyMs,
-      geometryCount: this.geometries.size,
     };
+    for (const [key, value] of Object.entries(layerStyle))
+      if (canvas.style.getPropertyValue(key) !== value)
+        canvas.style.setProperty(key, value);
+    if (direct) {
+      this.resize(width, height);
+      draw(0, 0);
+      present(0, 0);
+    } else {
+      if (canvas.width !== width) canvas.width = width;
+      if (canvas.height !== height) canvas.height = height;
+      batch.push({ width, height, draw, present });
+    }
+    return result;
+  }
+  flush(batch: SurfaceDraw[]) {
+    drawAtlas(batch, this.bufferWidth, (w, h) => {
+      const size = drawingBufferSize(this.bufferWidth, this.bufferHeight, w, h);
+      this.resize(size.width, size.height);
+    });
+  }
+  private resize(width: number, height: number) {
+    if (width !== this.runner.canvas.width) this.runner.canvas.width = width;
+    if (height !== this.runner.canvas.height)
+      this.runner.canvas.height = height;
+    this.bufferWidth = width;
+    this.bufferHeight = height;
   }
   forget(canvas: HTMLCanvasElement) {
     this.frames.delete(canvas);
   }
   // One frame as three's render() draws it: auto-clear, the opaque glass, then the blended shadow.
   private render(
+    x: number,
+    y: number,
     width: number,
     height: number,
     projection: number[],
@@ -310,15 +336,21 @@ export class RendererPool {
     const { runner } = this,
       gl = runner.gl;
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-    gl.viewport(0, 0, width, height);
-    gl.scissor(0, 0, width, height);
+    gl.viewport(x, y, width, height);
+    gl.scissor(x, y, width, height);
     gl.enable(gl.SCISSOR_TEST);
     runner.clear();
     const glass = physicalProgram(runner, "glass", GLASS, this.material);
     runner.use(glass);
     runner.state(false, true);
     runner.m4(glass, "projectionMatrix", projection);
-    physicalUniforms(runner, glass, this.material, this.optical.uniforms, exposure);
+    physicalUniforms(
+      runner,
+      glass,
+      this.material,
+      this.optical.uniforms,
+      exposure,
+    );
     objectUniforms(
       runner,
       glass,

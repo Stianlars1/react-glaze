@@ -2,6 +2,16 @@
 
 React Glaze is an experimental React 19 library licensed under MIT. The owner-selected product name is React Glaze and its npm package name is `react-glaze`. No background image prop, global provider or CSS import is required. The [package contract](../packages/react/README.md) documents the desktop Chrome/Firefox/Safari targets and experimental iPhone scope.
 
+## Upgrade to 0.4.0
+
+1. Check the installed React version and inventory every direct import, wrapper, shared preset and generated snippet. Update `react-glaze` and the existing lockfile using the project's package manager.
+2. A plain `LiquidGlass` now uses Contour. Compare each old surface against the new default. Keep `preset="reference"` for old default fidelity or explicitly select `engine="physical"` with your existing material. The optical presets and morphing components still use the classic path.
+3. Start with both motion options at zero. Try `pressLift={0.25}` on `as="button"` and `jelly={0.2}` on translated controls. Do not give decorative surfaces button roles just to enable an effect. Preserve link destinations, focus, accessible names and keyboard support.
+4. Inspect the real source under the lens while moving it and while moving the background. Use a stable `getBackdrop` callback for a known image or canvas plane that needs live sampling. See the [source example](../packages/react/README.md#optional-live-background).
+5. Test real interactions in Safari and Chromium, including rapid scene changes, resize, reduced motion and the no-GPU fallback. Review changes with a before/after capture, remaining constraints and the actual production bundle size.
+
+[Agent instructions](https://react-glaze.app/llms.txt) · [Interactive studio](https://react-glaze.app/components)
+
 ## Install
 
 ```sh
@@ -19,7 +29,7 @@ pnpm pack:local
 The command builds the package and prints a new archive path under `work/package-packs/`. Each run gets a separate directory. In your own React 19 or Next.js application:
 
 ```sh
-npm install /absolute/path/to/react-glaze-0.3.1.tgz
+npm install /absolute/path/to/react-glaze-0.4.0.tgz
 ```
 
 The installed library must be a real package directory, not a workspace symlink. Do not import from this workspace's source or copy its engine into the application. For a new archive with the same local version, install its new absolute path and restart the consuming app.
@@ -40,7 +50,7 @@ import { LiquidGlass } from 'react-glaze';
 export default function Page() {
   return (
     <main className="scene">
-      <LiquidGlass className="card" preset="reference">
+      <LiquidGlass className="card" preset="liquid">
         <h1>A quieter place.</h1>
         <p>Your content defines the size.</p>
         <a href="/places">Explore places</a>
@@ -114,7 +124,7 @@ Updates remain asynchronous. A large capture root costs more than a small one, m
 
 Native HTML is server-rendered before the optical engine loads. For `LiquidGlass`, `onReady` reports optical readiness, `onError` reports capture/render errors, and `onMetrics` provides throttled local counters. Errors hide the optical layer; original content remains. A successful refresh or WebGL context restoration can make it ready again. Morph groups have their own [lifecycle and playback callbacks](components.md); `onMetrics` belongs to the original wrapper.
 
-Hidden, offscreen and disabled surfaces pause. Final unmount releases observers, queues, source canvases, textures and the shared renderer. No idle animation loop is required. Data saving and reduced motion have their documented effects in the [package contract](../packages/react/README.md).
+Hidden, offscreen and disabled surfaces pause. Final unmount releases observers, queues, source canvases, textures and the shared renderer. The explicit live source is polled while visible. No idle animation loop is required for automatic capture. Data saving and reduced motion have their documented effects in the [package contract](../packages/react/README.md).
 
 ## Current boundaries
 

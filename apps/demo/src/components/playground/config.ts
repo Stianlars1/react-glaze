@@ -140,6 +140,8 @@ export function readInitialState(search = location.search): StudioState {
     if (!raw) return initialState;
     const value = JSON.parse(raw);
     const preset: GlassPreset = [
+      "liquid",
+      "prism",
       "reference",
       "optical-type",
       "optical-flow",
@@ -150,6 +152,10 @@ export function readInitialState(search = location.search): StudioState {
       : "reference";
     const settings = normalizeGlassSettings({
       ...value.settings,
+      // Older shared URLs and saved states have no engine field.
+      ...(!value.settings?.engine && !["liquid", "prism"].includes(preset)
+        ? { engine: "physical" as const }
+        : {}),
       ...(typeof value.version === "number" &&
       value.version >= ENV_MAP_INTENSITY_VERSION
         ? {}

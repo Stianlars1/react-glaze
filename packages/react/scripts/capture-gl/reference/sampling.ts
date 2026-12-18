@@ -24,7 +24,7 @@ export function createOpticalMaterial() {
     ...material.defines,
     USE_TRANSMISSION: "",
   };
-  material.customProgramCacheKey = () => "liquid-direct-reflections-v2";
+  material.customProgramCacheKey = () => "liquid-direct-reflections-v3";
   material.onBeforeCompile = (shader) => {
     // Three is pinned; fail visibly if a future upgrade changes these chunks.
     if (
@@ -40,6 +40,18 @@ export function createOpticalMaterial() {
       );
     }
     Object.assign(shader.uniforms, uniforms);
+    // At the silhouette a multisampled pixel's centre can be outside the
+    // bevel. Interpolate the normal at a covered point on both shader stages.
+    const centroid = (chunk: string) =>
+      chunk.replace("varying vec3 vNormal;", "centroid varying vec3 vNormal;");
+    shader.vertexShader = shader.vertexShader.replace(
+      "#include <normal_pars_vertex>",
+      centroid(ShaderChunk.normal_pars_vertex),
+    );
+    shader.fragmentShader = shader.fragmentShader.replace(
+      "#include <normal_pars_fragment>",
+      centroid(ShaderChunk.normal_pars_fragment),
+    );
     shader.fragmentShader =
       "uniform sampler2D liquidBackdrop; uniform vec4 liquidUv; uniform vec2 liquidSize; uniform float liquidReference; uniform vec2 liquidSceneOffset; uniform float liquidResponsive;\n" +
       responsiveReflections(shader.fragmentShader);
@@ -49,7 +61,13 @@ export function createOpticalMaterial() {
      vec2 dx = dFdx(uv), dy = dFdy(uv);
      float footprint = max(length(dx * liquidSize), length(dy * liquidSize));
      float roughLod = log2(liquidSize.x) * applyIorToRoughness(roughness, ior);
-     float sourceLod = liquidReference > 0.5 ? roughLod : max(log2(max(1.0, footprint)), roughLod);
+     // Perceptual roughness maps to squared microsurface roughness. Use the
+     // trilinear sampler and preserve the footprint floor on compressed edges.
+     if (liquidReference < 0.5) {
+       float lod = max(log2(max(1.0, footprint)), roughLod * roughness);
+       return textureLod(liquidBackdrop, uv, lod);
+     }
+     float sourceLod = roughLod;
      float lastMip = floor(log2(max(liquidSize.x, liquidSize.y)));
      if (sourceLod >= lastMip) return textureLod(liquidBackdrop, uv, lastMip);
      return textureBicubic(liquidBackdrop, uv, sourceLod);`,

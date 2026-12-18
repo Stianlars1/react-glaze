@@ -15,8 +15,8 @@ const pages = {
       "Liquid glass for React 19 and Next.js. Build with a configurable wrapper, morphing menus, spring-driven actions and composable surfaces.",
   },
   "/components": {
-    title: "Components",
-    description: "Explore React Glaze split actions, morphing menus and the Liquid Glass editor. Customize material, shape and rim lighting, then copy the React code.",
+    title: "Studio",
+    description: "Try liquid glass in React. Drag a live lens, compare a reference, tune dispersion and motion, then copy the JSX.",
   },
   "/showcase": {
     title: "Showcase - Roam",

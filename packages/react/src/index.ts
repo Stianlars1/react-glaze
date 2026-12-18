@@ -18,6 +18,8 @@ export {
 export type {
   LiquidGlassProps,
   GlassSettings,
+  GlassEngine,
+  GlassBackdrop,
   GlassShape,
   GlassOwnProps,
   GlassMaterial,

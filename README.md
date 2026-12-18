@@ -16,6 +16,12 @@ Start with the three ready-made components, or compose your own interactions wit
 
 **Experimental.** Desktop Chrome, Firefox and Safari are the targets; iPhone Safari is experimental. Background capture is asynchronous and has [documented limitations](packages/react/README.md#known-limits).
 
+## React Glaze 0.4.0
+
+`LiquidGlass` now defaults to Contour with WebGPU and a WebGL2 fallback. Use `preset="reference"` for the previous material. Existing morph components retain their physical renderer. Try `pressLift={0.25}` on a native glass button or `jelly={0.2}` on a draggable surface. Both default to zero.
+
+[Studio](https://react-glaze.app/components) · [Compare a slider](https://react-glaze.app/components?component=glass&study=slider) · [Agent instructions](https://react-glaze.app/llms.txt) · [Upgrade guide](docs/adoption.md)
+
 ## Install
 
 ```sh
@@ -31,7 +37,8 @@ export function SaveButton() {
   return (
     <LiquidGlass
       as="button"
-      preset="quiet"
+      preset="liquid"
+      pressLift={0.25}
       shape="pill"
       rimLight={{ onLeave: 'hold' }}
       style={{ padding: '12px 24px' }}
@@ -55,7 +62,7 @@ The Components editor includes animation playback: pause, play, replay and scrub
 
 ## Customize
 
-- **Materials:** reference, quiet, frosted and Optical Type presets, with individual optical controls.
+- **Materials:** liquid, prism, reference, quiet, frosted and Optical Type presets, with individual optical controls.
 - **Shapes:** rounded surfaces, pills, circles and lenses, plus caller-defined CSS corners.
 - **Foreground:** sharp native content by default; refracted content is experimental.
 - **Rim light:** optional static or nearby-pointer light. Choose `onLeave: 'return'` or `'hold'` and adjust strength, width, reach and response. Touch and reduced motion keep a fixed upper-left light.

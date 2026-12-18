@@ -6,7 +6,13 @@ import type {
 } from "react";
 
 export type GlassShape =
-  "rounded" | "rectangle" | "pill" | "circle" | "square" | "ellipse" | "lens";
+  | "rounded"
+  | "rectangle"
+  | "pill"
+  | "circle"
+  | "square"
+  | "ellipse"
+  | "lens";
 
 export interface GlassMaterial {
   color: string;
@@ -21,7 +27,19 @@ export interface GlassMaterial {
   attenuationDistance: number;
   envMapIntensity: number;
 }
+export type GlassEngine = "contour" | "physical";
+/** One origin-clean background plane. Bounds use viewport CSS pixels. */
+export interface GlassBackdrop {
+  image: HTMLCanvasElement | HTMLImageElement;
+  bounds: Pick<DOMRectReadOnly, "left" | "top" | "width" | "height">;
+  /** Change this when pixels change. Geometry changes do not require a new revision. */
+  revision: number;
+}
 export interface GlassSettings extends GlassMaterial {
+  engine: GlassEngine;
+  jelly: number;
+  pressLift: number;
+  edgeLight: number;
   enabled: boolean;
   shape: GlassShape;
   optics: "smooth" | "reference";
@@ -34,7 +52,13 @@ export interface GlassSettings extends GlassMaterial {
   maxDpr: number;
 }
 export type GlassPreset =
-  "reference" | "optical-type" | "optical-flow" | "quiet" | "frosted";
+  | "liquid"
+  | "prism"
+  | "reference"
+  | "optical-type"
+  | "optical-flow"
+  | "quiet"
+  | "frosted";
 export interface GlassMetrics {
   renders: number;
   captures: number;
@@ -50,7 +74,7 @@ export interface GlassMetrics {
   geometryCount: number;
   captureAttempts: number;
   discardedCaptures: number;
-  backend: "three-webgl2";
+  backend: "three-webgl2" | "contour-webgpu" | "contour-webgl2";
 }
 export interface RimLightSettings {
   readonly mode: "static" | "pointer";
@@ -68,6 +92,8 @@ export interface RimLightSettings {
 export type RimLightOptions = boolean | Partial<RimLightSettings>;
 export interface GlassOptions extends Partial<GlassSettings> {
   preset?: GlassPreset;
+  /** Optional, sharp Contour surfaces only. Called while visible. */
+  getBackdrop?: () => GlassBackdrop | null;
   rimLight?: RimLightOptions;
   width?: CSSProperties["width"];
   height?: CSSProperties["height"];
