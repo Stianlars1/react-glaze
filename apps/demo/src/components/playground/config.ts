@@ -116,6 +116,32 @@ export const initialState: StudioState = {
   example: "landing-pill",
 };
 
+export function applyPreset(s: StudioState, preset: GlassPreset): StudioState {
+  if (preset === "slider-study") {
+    return {
+      ...s,
+      preset,
+      settings: { ...PRESETS[preset] },
+      customShape: false,
+      referenceLayout: false,
+      rimLight: false,
+    };
+  }
+  return {
+    ...s,
+    preset,
+    settings: {
+      ...PRESETS[preset],
+      enabled: s.settings.enabled,
+      shape: s.settings.shape,
+      radius: s.settings.radius,
+      ...(s.example === "landing-pill"
+        ? { lighting: s.settings.lighting }
+        : {}),
+    },
+  };
+}
+
 const dimension = (
   value: unknown,
   min: number,
@@ -139,21 +165,15 @@ export function readInitialState(search = location.search): StudioState {
     const raw = new URLSearchParams(search).get("config");
     if (!raw) return initialState;
     const value = JSON.parse(raw);
-    const preset: GlassPreset = [
-      "liquid",
-      "prism",
-      "reference",
-      "optical-type",
-      "optical-flow",
-      "quiet",
-      "frosted",
-    ].includes(value.preset)
-      ? value.preset
-      : "reference";
+    const preset: GlassPreset =
+      typeof value.preset === "string" && Object.hasOwn(PRESETS, value.preset)
+        ? value.preset
+        : "reference";
     const settings = normalizeGlassSettings({
       ...value.settings,
       // Older shared URLs and saved states have no engine field.
-      ...(!value.settings?.engine && !["liquid", "prism"].includes(preset)
+      ...(!value.settings?.engine &&
+      !["liquid", "prism", "slider-study"].includes(preset)
         ? { engine: "physical" as const }
         : {}),
       ...(typeof value.version === "number" &&

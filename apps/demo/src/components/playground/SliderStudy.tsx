@@ -1,9 +1,10 @@
 import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import type { PointerEvent } from "react";
-import { LiquidGlass } from "react-glaze";
+import { LiquidGlass, PRESETS } from "react-glaze";
 import { useCustomBackground } from "./useCustomBackground";
 import { Slider } from "./Slider";
 
+const defaults = PRESETS["slider-study"];
 const width = 1920,
   height = 1080,
   center = 942,
@@ -42,16 +43,16 @@ function drawTrack(canvas: HTMLCanvasElement, end: number, x: number) {
   ctx.restore();
 }
 
-export function SliderStudy() {
+export function SliderStudy({ onUsePreset }: { onUsePreset: () => void }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const revision = useRef(0);
   const pointer = useRef<{ id: number; dx: number } | null>(null);
   const [x, setX] = useState(center);
   const [fixed, setFixed] = useState<number | null>(center);
-  const [jelly, setJelly] = useState(0),
-    [press, setPress] = useState(0);
-  const [dispersion, setDispersion] = useState(0.005),
-    [edge, setEdge] = useState(1);
+  const [jelly, setJelly] = useState(defaults.jelly),
+    [press, setPress] = useState(defaults.pressLift);
+  const [dispersion, setDispersion] = useState(defaults.dispersion),
+    [edge, setEdge] = useState(defaults.edgeLight);
   const [split, setSplit] = useState(50);
   const [error, setError] = useState("");
   const ref = useCustomBackground();
@@ -109,14 +110,12 @@ export function SliderStudy() {
             aria-valuemax={100}
             aria-valuenow={Math.round((100 * (x - rx)) / (width - 2 * rx))}
             getBackdrop={source}
-            preset="liquid"
-            shape="pill"
+            preset="slider-study"
             className="study-thumb"
             jelly={jelly}
             pressLift={press}
             dispersion={dispersion}
             edgeLight={edge}
-            shadowOpacity={0}
             onError={(e) => setError(e.message)}
             onReady={() => setError("")}
             style={{
@@ -219,10 +218,10 @@ export function SliderStudy() {
             type="button"
             onClick={() => {
               align();
-              setJelly(0);
-              setPress(0);
-              setDispersion(0.005);
-              setEdge(1);
+              setJelly(defaults.jelly);
+              setPress(defaults.pressLift);
+              setDispersion(defaults.dispersion);
+              setEdge(defaults.edgeLight);
             }}
           >
             Reset
@@ -261,10 +260,12 @@ export function SliderStudy() {
             max={1}
             step={0.01}
           />
+          <button type="button" onClick={onUsePreset}>
+            Use default preset in editor
+          </button>
           <p className="control-note">
-            This independent reconstruction runs the React Glaze Contour engine.
-            Settings here are temporary. Return to the editor to configure your
-            component.
+            Applies the original glass settings. The track, shadow and local
+            reference stay in this study.
           </p>
         </div>
       </aside>

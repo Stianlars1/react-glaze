@@ -1,6 +1,6 @@
 # React Glaze
 
-> react-glaze is the MIT-licensed React 19 package for liquid glass in React and Next.js. Version 0.4.0 introduces the Contour renderer. Use the public ESM entrypoint and native elements.
+> react-glaze is the MIT-licensed React 19 package for liquid glass in React and Next.js. Version 0.4.1 adds the slider-study preset to the Contour renderer introduced in 0.4.0. Use the public ESM entrypoint and native elements.
 
 ## Canonical sources
 
@@ -34,6 +34,7 @@ export function Save({ onSave }: { onSave: () => void }) {
 
 - LiquidGlass is a div by default. Use as="button" for actions and as="a" with href for navigation. Keep keyboard behavior and accessible labels. Never nest interactive elements.
 - LiquidGlassMenu, LiquidGlassActions, LiquidGlassGroup and LiquidGlassSurface support morphing controls. Their physical renderer and motion props differ from LiquidGlass.
+- Use preset="slider-study" for a clear pill with responsive light and no layer shadow. It preserves your content and dimensions. The track, its shadow and drag behavior belong to the studio example.
 - Start with preset="liquid" for responsive edges, "prism" for stronger separation, "quiet" for restrained controls or "frosted" for softer backgrounds. Use preset="reference" to retain the former default. "optical-type" and "optical-flow" preserve the earlier optical lens.
 - LiquidGlass defaults to engine="contour" with WebGPU and a WebGL2 fallback. engine="physical" selects the classic path. Match the old material explicitly when needed. Keep contentMode="sharp" for text and controls.
 - jelly and pressLift range from 0 to 1 and start at 0. Try jelly={0.2} on a translated lens. It does not implement dragging. Try pressLift={0.25} on a native button. Do not apply lift to links or panels. edgeLight ranges from 0 to 2. dispersion starts at 0.005 on liquid. rimLight is a separate decorative option.

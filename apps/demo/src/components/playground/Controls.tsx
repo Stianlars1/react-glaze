@@ -53,6 +53,7 @@ export function Controls({ state, setState, onPreset, onReset }: Props) {
             onChange={(e) => onPreset(e.target.value as GlassPreset)}
           >
             <option value="liquid">Liquid - responsive</option>
+            <option value="slider-study">Slider Study</option>
             <option value="prism">Prism - spectral edge</option>
             <option value="reference">Studio glass - physical</option>
             <option value="optical-type">Optical Type · Drawn To</option>

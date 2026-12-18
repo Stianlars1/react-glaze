@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { RIM_LIGHT_DEFAULTS } from "react-glaze";
 import {
+  applyPreset,
   componentCode,
   componentProps,
   initialState,
@@ -237,4 +238,26 @@ test("configs from before envMapIntensity worked load it as 1, the value they re
   assert.ok(componentCode(shared).includes("envMapIntensity={0.55}"));
   const later = readInitialState(searchFor({ ...shareableState(current), version: 3 }));
   assert.equal(later.settings.envMapIntensity, 0.55);
+});
+
+test("Slider Study resets material overrides, preserves content and size, and exports its preset", () => {
+  const state = applyPreset({
+    ...initialState,
+    example: "type", width: 420, height: 148,
+    settings: { ...initialState.settings, engine: "physical", lighting: "studio", jelly: 0.8, pressLift: 0.4 },
+  }, "slider-study");
+  assert.deepEqual(readInitialState(searchFor(shareableState(state))), state);
+  const props = componentProps(state);
+  assert.equal(props.preset, "slider-study");
+  assert.equal(state.example, "type");
+  assert.equal(props.width, 420);
+  assert.equal(props.height, 148);
+  assert.equal(props.shape, "pill");
+  assert.equal(props.engine, "contour");
+  assert.equal(props.lighting, "responsive");
+  assert.equal(props.shadowOpacity, 0);
+  assert.equal(props.jelly, 0);
+  assert.equal(props.pressLift, 0);
+  assert.equal(state.rimLight, false);
+  assert.match(componentCode(state), /preset="slider-study"/);
 });

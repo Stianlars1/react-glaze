@@ -16,7 +16,17 @@ Start with the three ready-made components, or compose your own interactions wit
 
 Licensed under [MIT](LICENSE). This is an experimental library for React 19 and Next.js. Desktop Chrome, Firefox and Safari are the targets; iPhone Safari is experimental. The optical lens, physical material values and studio lighting derive from the pinned Drawn To reference. See [third-party notices](THIRD-PARTY-NOTICES.md).
 
-## React Glaze 0.4.0
+## React Glaze 0.4.1
+
+Use `preset="slider-study"` for the same material and pill shape as the studio's reference thumb.
+
+```tsx
+<LiquidGlass preset="slider-study" style={{ padding: "12px 24px" }}>
+  Your content
+</LiquidGlass>
+```
+
+The preset starts from `liquid` with `shape="pill"` and `shadowOpacity={0}`. It keeps responsive lighting, dispersion 0.005 and edge light 1. Jelly and press lift start at zero. The study draws the blue track and its soft shadow in the background. Supply your own scene, dimensions and interaction. The preset alone does not create a slider.
 
 [Agent guide](https://react-glaze.app/llms.txt) · [Interactive slider](https://react-glaze.app/components?component=glass&study=slider) · [Migration checklist](https://github.com/Stianlars1/react-glaze/blob/main/docs/adoption.md)
 
@@ -25,6 +35,7 @@ Licensed under [MIT](LICENSE). This is an experimental library for React 19 and 
 | Goal | Starting point |
 | --- | --- |
 | Responsive, clear controls | `preset="liquid"` |
+| Clear pill without a layer shadow | `preset="slider-study"` |
 | Stronger color separation | `preset="prism"` |
 | Secondary controls or a softened panel | `preset="quiet"` or `preset="frosted"` |
 | Interactive native button | `as="button" shape="pill" pressLift={0.25}` |
@@ -154,11 +165,11 @@ The options below apply to the `LiquidGlass` wrapper. Use the [morph component g
 - `as`: `div` (default), `button`, `a`, `span`, `section`, `article`. Native attributes/events and typed DOM refs are forwarded. Buttons default to `type="button"`; explicitly use `type="submit"` for form submission. Links use normal `href`.
 - `enabled`: show/hide glass while retaining native children and interaction. It is independent of the native `disabled` prop. Use `disabled` on a button when it should not be clickable.
 - `width`, `height`, `style`, `className`: optional ordinary layout inputs. Dimensions use React CSS width/height types, including `auto`, `fit-content`, `min-content`, `max-content`, percentages and CSS expressions. Dimension props are inline conveniences; normal CSS cascade rules apply. For interactive motion, use translation and positive, axis-aligned scale on the host or a transparent wrapper inside the backdrop. Rotation, skew and perspective can misalign sampled pixels.
-- `shape`: `rounded` (default), `rectangle`, `pill`, `circle`, `square`, `ellipse`, or `lens`. Shape presets are optional CSS defaults. `circle`/`square` suggest a 1:1 aspect ratio and accept zero or one dimension prop; use CSS to deliberately set both. Fixed shapes prohibit the numeric `radius` convenience in TypeScript and ignore it at runtime. The implicit lens in `preset="optical-type"`/`"optical-flow"` also prohibits radius unless you explicitly select `shape="rounded"`.
+- `shape`: `rounded` (default), `rectangle`, `pill`, `circle`, `square`, `ellipse`, or `lens`. Shape presets are optional CSS defaults. `circle`/`square` suggest a 1:1 aspect ratio and accept zero or one dimension prop; use CSS to deliberately set both. Fixed shapes prohibit the numeric `radius` convenience in TypeScript and ignore it at runtime. The implicit pill in `preset="slider-study"` and lens in `preset="optical-type"`/`"optical-flow"` also prohibit radius unless you explicitly select `shape="rounded"`.
 - `radius`: numeric CSS-pixel convenience for rounded/custom corners. Use `style.borderRadius` or a stylesheet for percentages, elliptical radii or distinct corners. The renderer uses the final computed border radii, including CSS overlap scaling. Common computed `calc()`, `min()`, `max()` and `clamp()` expressions are supported; unsupported computed math reports an error rather than drawing an unrelated contour. CSS variables and relative units are resolved by the browser. Arbitrary clip-paths and masks remain outside this contract.
 - `depth`: geometric depth. Uniform rounded geometry retains the existing analytic normals. Unequal/elliptical CSS corners use an offset contour with a curvature-bounded bevel; sharp corners use mitered edges. The legacy lens retains its original smooth spherical normals and source tilt while CSS remains a full ellipse. This sculpted, tilted lens is intentionally not an exact axis-aligned CSS ellipse. A non-elliptical CSS radius override selects the CSS-following rounded profile while retaining the material/optics settings.
 - `contentMode`: `sharp` (default and the first-version foreground contract) leaves foreground DOM above the glass; `refracted` includes children in the snapshot as an experimental visual mode. Background refraction remains active in both modes. Refracted selection/caret/hit regions remain at original DOM positions, not optical pixel positions; use sharp content for precise interaction.
-- `preset`: `liquid` (default), `prism`, `reference`, `optical-type`, `optical-flow`, `quiet`, `frosted`. `optical-type` uses the original Drawn To lens optics and studio lighting. `optical-flow` adds position-responsive reflections. Presets do not impose size, background or content. Explicit material props override the material preset; fixed shape presets separately lock their radius convenience. `REFERENCE`, `PRESETS`, and `normalizeGlassSettings` are exported for editor integrations.
+- `preset`: `liquid` (default), `slider-study`, `prism`, `reference`, `optical-type`, `optical-flow`, `quiet`, `frosted`. `optical-type` uses the original Drawn To lens optics and studio lighting. `optical-flow` adds position-responsive reflections. Presets do not impose size, background or content. Explicit material props override the material preset; fixed shape presets separately lock their radius convenience. `REFERENCE`, `PRESETS`, and `normalizeGlassSettings` are exported for editor integrations.
 - `optics` on the physical renderer: `smooth` (default) uses parallel orthographic refraction rays and filtering based on the refracted pixel footprint; `reference` uses the finite view ray and model-scaled lens of Optical Type.
 - `lighting`: `studio` preserves the original studio reflections; `responsive` changes their projection with surface position using a finite-eye view and a bounded virtual light probe. This is a simulated studio, not a reflection of the user's room.
 - `rimLight`: an optional white directional edge highlight, separate from `lighting` and the broad studio reflections. Omitted or `false` keeps the existing appearance. `true` enables the pointer defaults; use an object to configure it.

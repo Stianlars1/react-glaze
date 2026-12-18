@@ -16,7 +16,9 @@ Start with the three ready-made components, or compose your own interactions wit
 
 **Experimental.** Desktop Chrome, Firefox and Safari are the targets; iPhone Safari is experimental. Background capture is asynchronous and has [documented limitations](packages/react/README.md#known-limits).
 
-## React Glaze 0.4.0
+## React Glaze 0.4.1
+
+`<LiquidGlass preset="slider-study">Preview</LiquidGlass>` uses the clear pill from the [slider study](https://react-glaze.app/components?component=glass&study=slider). Your content and CSS set the size. The editor keeps the selected example and dimensions when you apply it.
 
 `LiquidGlass` now defaults to Contour with WebGPU and a WebGL2 fallback. Use `preset="reference"` for the previous material. Existing morph components retain their physical renderer. Try `pressLift={0.25}` on a native glass button or `jelly={0.2}` on a draggable surface. Both default to zero.
 
@@ -62,7 +64,7 @@ The Components editor includes animation playback: pause, play, replay and scrub
 
 ## Customize
 
-- **Materials:** liquid, prism, reference, quiet, frosted and Optical Type presets, with individual optical controls.
+- **Materials:** liquid, slider-study, prism, reference, quiet, frosted and Optical Type presets, with individual optical controls.
 - **Shapes:** rounded surfaces, pills, circles and lenses, plus caller-defined CSS corners.
 - **Foreground:** sharp native content by default; refracted content is experimental.
 - **Rim light:** optional static or nearby-pointer light. Choose `onLeave: 'return'` or `'hold'` and adjust strength, width, reach and response. Touch and reduced motion keep a fixed upper-left light.

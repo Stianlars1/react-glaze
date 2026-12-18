@@ -40,6 +40,11 @@ const LIQUID: Readonly<GlassSettings> = Object.freeze({
 export const PRESETS: Readonly<Record<GlassPreset, Readonly<GlassSettings>>> =
   Object.freeze({
     liquid: LIQUID,
+    "slider-study": Object.freeze({
+      ...LIQUID,
+      shape: "pill",
+      shadowOpacity: 0,
+    }),
     prism: Object.freeze({ ...LIQUID, dispersion: 0.012, edgeLight: 1.35 }),
     reference: REFERENCE,
     "optical-type": Object.freeze({

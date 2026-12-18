@@ -144,3 +144,15 @@ test("Contour is default with optional motion and a physical compatibility path"
   const html = renderToStaticMarkup(createElement(LiquidGlass, {as:"button",pressLift:0.5,jelly:0.2,getBackdrop:()=>null},"Go"));
   assert.doesNotMatch(html,/pressLift=|jelly=|getBackdrop=/i);
 });
+
+test("Slider Study matches the lab pill without sizing its content", () => {
+  const actual = normalizeGlassSettings({ preset: "slider-study" });
+  assert.deepEqual(actual, normalizeGlassSettings({
+    preset: "liquid", shape: "pill", shadowOpacity: 0,
+  }));
+  assert.deepEqual(PRESETS["slider-study"], actual);
+  const html = renderToStaticMarkup(createElement(LiquidGlass, { preset: "slider-study" }, "Keep me"));
+  assert.match(html, /data-liquid-shape="pill"/);
+  assert.ok(html.includes("Keep me"));
+  assert.doesNotMatch(html.match(/<div[^>]*>/)[0], /width:|height:|preset=/);
+});

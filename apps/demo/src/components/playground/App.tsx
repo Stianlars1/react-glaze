@@ -1,10 +1,14 @@
 import { ControlMaterial } from "./ControlMaterial";
 import { CopyButton } from "./CopyButton";
 import { useEffect, useRef, useState } from "react";
-import { PRESETS } from "react-glaze";
-import type { GlassPreset } from "react-glaze";
-import { backgrounds, initialState, shareableState } from "./config";
+import {
+  applyPreset,
+  backgrounds,
+  initialState,
+  shareableState,
+} from "./config";
 import type { StudioState } from "./config";
+import type { GlassPreset } from "react-glaze";
 import { Controls } from "./Controls";
 import { SavedConfiguration } from "./SavedConfiguration";
 import { readPlaygroundState } from "./saved-config";
@@ -34,19 +38,7 @@ export function App({ active }: { active: boolean }) {
     setPreviewRevision((value) => value + 1);
   };
   const choosePreset = (preset: GlassPreset) =>
-    setState((s) => ({
-      ...s,
-      preset,
-      settings: {
-        ...PRESETS[preset],
-        enabled: s.settings.enabled,
-        shape: s.settings.shape,
-        radius: s.settings.radius,
-        ...(s.example === "landing-pill"
-          ? { lighting: s.settings.lighting }
-          : {}),
-      },
-    }));
+    setState((s) => applyPreset(s, preset));
   const shareUrl = new URL(location.href);
   shareUrl.searchParams.set("component", "glass");
   shareUrl.searchParams.set("config", JSON.stringify(shareableState(state)));
@@ -119,7 +111,12 @@ export function App({ active }: { active: boolean }) {
             </div>
           </div>
           {study ? (
-            <SliderStudy />
+            <SliderStudy
+              onUsePreset={() => {
+                choosePreset("slider-study");
+                setStudy(false);
+              }}
+            />
           ) : (
             <>
               <div className="editor-layout">

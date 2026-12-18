@@ -37,3 +37,7 @@ import { LiquidGlass } from "../../src/index.js";
 import type { GlassPreset } from "../../src/index.js";
 declare const selectedPreset: GlassPreset;
 <LiquidGlass preset={selectedPreset} />;
+
+<LiquidGlass preset="slider-study" width={280} height="auto">Content</LiquidGlass>;
+// @ts-expect-error The implicit pill owns its radius.
+<LiquidGlass preset="slider-study" radius={20} />;

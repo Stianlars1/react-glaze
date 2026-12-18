@@ -53,6 +53,7 @@ export interface GlassSettings extends GlassMaterial {
 }
 export type GlassPreset =
   | "liquid"
+  | "slider-study"
   | "prism"
   | "reference"
   | "optical-type"
@@ -108,7 +109,10 @@ type RatioDimensions =
 type ShapeProps =
   | ({
       shape?: "rounded";
-      preset?: Exclude<GlassPreset, "optical-type" | "optical-flow">;
+      preset?: Exclude<
+        GlassPreset,
+        "optical-type" | "optical-flow" | "slider-study"
+      >;
       radius?: number;
     } & Dimensions)
   | ({ shape: "rounded"; preset?: GlassPreset; radius?: number } & Dimensions)
