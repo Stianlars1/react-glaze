@@ -19,8 +19,8 @@ test("route canonicals and the sitemap agree on all query-free production URLs",
 });
 
 test("child titles receive one brand suffix and identify the relevant demo", () => {
-  assert.equal(pageMetadata("/components").title, "Components");
-  assert.equal(pageMetadata("/components").openGraph.title, "Components | React Glaze");
+  assert.equal(pageMetadata("/components").title, "Studio");
+  assert.equal(pageMetadata("/components").openGraph.title, "Studio | React Glaze");
   assert.equal(pageMetadata("/showcase").title, "Showcase - Roam");
   assert.equal(pageMetadata("/showcase").twitter.title, "Showcase - Roam | React Glaze");
 });
