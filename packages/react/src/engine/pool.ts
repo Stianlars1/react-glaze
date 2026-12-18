@@ -21,6 +21,7 @@ import type { GlassSettings } from "../types.js";
 import type { LiveMediaSource } from "./live-media-source.js";
 
 export interface Snapshot {
+  layout: { width: number; height: number };
   canvas: HTMLCanvasElement;
   width: number;
   height: number;

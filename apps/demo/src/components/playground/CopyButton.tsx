@@ -1,5 +1,4 @@
 import type { MouseEventHandler } from "react";
-import { GlassButton } from "./GlassButton";
 import { CheckIcon, CopyIcon } from "./icons";
 
 export function CopyButton({
@@ -14,7 +13,11 @@ export function CopyButton({
   className?: string;
 }) {
   return (
-    <GlassButton className={`copy-action ${className}`} onClick={onClick}>
+    <button
+      type="button"
+      className={`copy-action ${className}`}
+      onClick={onClick}
+    >
       <span
         className="t-icon-swap"
         data-state={copied ? "b" : "a"}
@@ -28,6 +31,6 @@ export function CopyButton({
         </span>
       </span>
       <span>{label}</span>
-    </GlassButton>
+    </button>
   );
 }

@@ -191,37 +191,6 @@
 .playground-shell .scene-options button > span {
   font-variant-numeric: tabular-nums;
 }
-.playground-shell .scene-tools {
-  border-bottom: 1px solid hsl(var(--border) / 0.65);
-}
-.playground-shell .scene-tools summary {
-  min-height: 44px;
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  list-style: none;
-  cursor: pointer;
-  font-size: 0.75rem;
-}
-.playground-shell .scene-tools summary::-webkit-details-marker {
-  display: none;
-}
-.playground-shell .scene-tools summary > span {
-  margin-inline-start: auto;
-  color: hsl(var(--muted-foreground));
-  font-size: 0.7rem;
-}
-.playground-shell .scene-tools summary::after {
-  content: "+";
-  margin-inline-start: auto;
-  color: hsl(var(--muted-foreground));
-}
-.playground-shell .scene-tools summary:has(> span)::after {
-  margin-inline-start: 0;
-}
-.playground-shell .scene-tools[open] summary::after {
-  content: "-";
-}
 .playground-shell .wallpaper-tray {
   padding-block: var(--space-4);
   display: grid;

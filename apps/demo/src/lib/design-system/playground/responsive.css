@@ -7,9 +7,6 @@
   .playground-shell .inspector {
     padding-inline-start: var(--space-5);
   }
-  .playground-shell .preset-pill-mark {
-    display: none;
-  }
 }
 @media (max-width: 860px) {
   .playground-shell {
@@ -39,12 +36,6 @@
     border-top: 1px solid hsl(var(--border));
     padding: var(--space-5) 0 0;
   }
-  .playground-shell .preset-pill-mark {
-    display: block;
-  }
-  .playground-shell .landing-preset {
-    max-width: 28rem;
-  }
   .playground-shell .workspace-output {
     margin-block: var(--space-6);
   }
@@ -54,9 +45,6 @@
   }
   .playground-shell .saved-config-actions button:first-child {
     flex-basis: auto;
-  }
-  .playground-shell .select-row select {
-    min-width: 50%;
   }
   .playground-shell .preview {
     height: clamp(300px, 52svh, 560px);
@@ -158,13 +146,9 @@
     flex-direction: column;
     gap: var(--space-2);
   }
-  .playground-shell .scene-tools summary > span {
-    font-size: 0.62rem;
-  }
   .playground-shell .background-note {
     align-items: start;
   }
-  .playground-shell select,
   .playground-shell input {
     font-size: 1rem;
   }

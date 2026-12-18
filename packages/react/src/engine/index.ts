@@ -108,6 +108,7 @@ class Backdrop {
   private sourceMs = 0;
   private sourceStartedAt = 0;
   private sourceValid = false;
+  private capturedSize?: Snapshot["layout"];
   private liveSource: LiveMediaSource | undefined;
   private liveSourceAllowed = false;
   private preparingLiveSource = false;
@@ -221,6 +222,12 @@ class Backdrop {
             view = true;
             continue;
           }
+        }
+        // Opening one disclosure can move a sibling without changing the
+        // outer size. Never sample the previous layout at its new position.
+        if (record.attributeName === "open" && node.localName === "details") {
+          this.sourceValid = false;
+          hardChange = true;
         }
         source = true;
         const changed = regionalChange(record);
@@ -659,6 +666,7 @@ class Backdrop {
       liveSource?.canvas ?? (await captureBackdrop(this.root, options));
     return {
       canvas,
+      layout: size,
       width,
       height,
       liveSource,
@@ -696,6 +704,7 @@ class Backdrop {
     if (this.refreshAppearance()) this.detectMotion();
     this.sourceMs = snapshot.duration;
     this.sourceStartedAt = snapshot.startedAt;
+    this.capturedSize = snapshot.layout;
     this.sourceValid = true;
   }
   private settleTimer?: ReturnType<typeof setTimeout>;
@@ -714,6 +723,18 @@ class Backdrop {
     if (!this.texture || !this.sourceValid || !this.active || this.disposed)
       return;
     try {
+      // A render may run before ResizeObserver or while a replacement
+      // snapshot is decoding. Keep the last good canvas until sizes agree.
+      // Compare CSS dimensions, not DPR-scaled pixels or transformed bounds.
+      const size = backdropSize(this.root);
+      if (
+        this.capturedSize?.width !== size.width ||
+        this.capturedSize.height !== size.height
+      ) {
+        this.sourceValid = false;
+        this.sourceChanged();
+        return;
+      }
       let mediaReady = false;
       if (this.liveSource && this.liveSourceAllowed) {
         const result = this.liveSource.render();

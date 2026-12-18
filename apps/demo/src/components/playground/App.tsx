@@ -1,4 +1,3 @@
-import { ControlMaterial } from "./ControlMaterial";
 import { CopyButton } from "./CopyButton";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -59,133 +58,131 @@ export function App({ active }: { active: boolean }) {
   if (!active) return null;
 
   return (
-    <ControlMaterial>
-      <section
-        id="playground"
-        className="playground-shell components-editor"
-        aria-labelledby="glass-editor-title"
-      >
-        <div className="workspace" tabIndex={-1}>
-          <div className="workspace-intro">
-            <h2 className="visually-hidden" id="glass-editor-title">
-              Liquid Glass editor
-            </h2>
-            <div className="studio-modes" role="group" aria-label="Workspace">
-              <button
-                type="button"
-                aria-pressed={!study}
-                onClick={() => setStudy(false)}
-              >
-                Editor
-              </button>
-              <button
-                type="button"
-                aria-pressed={study}
-                onClick={() => setStudy(true)}
-              >
-                Slider study
-              </button>
-            </div>
-            <div className="workspace-actions">
-              {!study && <a href="#code">View code</a>}
-              <CopyButton
-                label="Copy link"
-                copied={
-                  linkCopy.status === "copied" && linkCopy.value === shareHref
-                }
-                onClick={() => void linkCopy.copy(shareHref)}
-              />
-              <span
-                className="link-feedback"
-                role="status"
-                data-empty={linkCopy.status === "idle"}
-              >
-                <span key={linkCopy.revision}>
-                  {linkCopy.status === "failed"
-                    ? "Could not copy. Copy the URL from the address bar."
-                    : linkCopy.status === "copied"
-                      ? "Share link copied."
-                      : ""}
-                </span>
-              </span>
-            </div>
+    <section
+      id="playground"
+      className="playground-shell components-editor"
+      aria-labelledby="glass-editor-title"
+    >
+      <div className="workspace" tabIndex={-1}>
+        <div className="workspace-intro">
+          <h2 className="visually-hidden" id="glass-editor-title">
+            Liquid Glass editor
+          </h2>
+          <div className="studio-modes" role="group" aria-label="Workspace">
+            <button
+              type="button"
+              aria-pressed={!study}
+              onClick={() => setStudy(false)}
+            >
+              Editor
+            </button>
+            <button
+              type="button"
+              aria-pressed={study}
+              onClick={() => setStudy(true)}
+            >
+              Slider study
+            </button>
           </div>
-          {study ? (
-            <SliderStudy
-              onUsePreset={() => {
-                choosePreset("slider-study");
-                setStudy(false);
-              }}
+          <div className="workspace-actions">
+            {!study && <a href="#code">View code</a>}
+            <CopyButton
+              label="Copy link"
+              copied={
+                linkCopy.status === "copied" && linkCopy.value === shareHref
+              }
+              onClick={() => void linkCopy.copy(shareHref)}
             />
-          ) : (
-            <>
-              <div className="editor-layout">
-                <GlassPreview
-                  key={previewRevision}
-                  state={state}
-                  setState={setState}
+            <span
+              className="link-feedback"
+              role="status"
+              data-empty={linkCopy.status === "idle"}
+            >
+              <span key={linkCopy.revision}>
+                {linkCopy.status === "failed"
+                  ? "Could not copy. Copy the URL from the address bar."
+                  : linkCopy.status === "copied"
+                    ? "Share link copied."
+                    : ""}
+              </span>
+            </span>
+          </div>
+        </div>
+        {study ? (
+          <SliderStudy
+            onUsePreset={() => {
+              choosePreset("slider-study");
+              setStudy(false);
+            }}
+          />
+        ) : (
+          <>
+            <div className="editor-layout">
+              <GlassPreview
+                key={previewRevision}
+                state={state}
+                setState={setState}
+                custom={custom.image}
+                onPreset={(preset) => {
+                  choosePreset(preset);
+                  setState((s) => ({
+                    ...s,
+                    settings: {
+                      ...s.settings,
+                      jelly: state.settings.jelly,
+                      pressLift: state.settings.pressLift,
+                      edgeLight: state.settings.edgeLight,
+                    },
+                  }));
+                }}
+                onReference={() => {
+                  backgroundRevision.current++;
+                }}
+              >
+                <BackgroundPicker
+                  selected={state.background}
                   custom={custom.image}
-                  onPreset={(preset) => {
-                    choosePreset(preset);
-                    setState((s) => ({
-                      ...s,
-                      settings: {
-                        ...s.settings,
-                        jelly: state.settings.jelly,
-                        pressLift: state.settings.pressLift,
-                        edgeLight: state.settings.edgeLight,
-                      },
-                    }));
-                  }}
-                  onReference={() => {
-                    backgroundRevision.current++;
-                  }}
-                >
-                  <BackgroundPicker
-                    selected={state.background}
-                    custom={custom.image}
-                    loading={custom.loading}
-                    error={custom.error}
-                    onSelect={chooseBackground}
-                    onShuffle={shuffle}
-                    onUpload={async (file) => {
-                      const selection = ++backgroundRevision.current;
-                      if (
-                        (await custom.load(file)) &&
-                        selection === backgroundRevision.current
-                      )
-                        setState((s) => ({
-                          ...s,
-                          background: "custom",
-                          referenceLayout: false,
-                        }));
-                    }}
-                    onRemove={() => {
-                      backgroundRevision.current++;
-                      custom.remove();
+                  loading={custom.loading}
+                  error={custom.error}
+                  onSelect={chooseBackground}
+                  onShuffle={shuffle}
+                  onUpload={async (file) => {
+                    const selection = ++backgroundRevision.current;
+                    if (
+                      (await custom.load(file)) &&
+                      selection === backgroundRevision.current
+                    )
                       setState((s) => ({
                         ...s,
-                        background:
-                          s.background === "custom" ? "soft" : s.background,
+                        background: "custom",
+                        referenceLayout: false,
                       }));
-                    }}
-                  />
-                </GlassPreview>
-                <Controls
-                  state={state}
-                  setState={setState}
-                  onPreset={choosePreset}
-                  onReset={() => replaceState(initialState)}
+                  }}
+                  onRemove={() => {
+                    backgroundRevision.current++;
+                    custom.remove();
+                    setState((s) => ({
+                      ...s,
+                      background:
+                        s.background === "custom" ? "soft" : s.background,
+                    }));
+                  }}
                 />
-              </div>
-              <div className="workspace-output">
-                <CodePanel state={state} />
-                <SavedConfiguration state={state} onLoad={replaceState} />
-              </div>
-            </>
-          )}
-        </div>
-      </section>
-    </ControlMaterial>
+              </GlassPreview>
+              <Controls
+                state={state}
+                setState={setState}
+                onPreset={choosePreset}
+                onReset={() => replaceState(initialState)}
+              />
+            </div>
+            <div className="workspace-output">
+              <CodePanel state={state} />
+              <SavedConfiguration state={state} onLoad={replaceState} />
+            </div>
+          </>
+        )}
+      </div>
+    </section>
   );
 }

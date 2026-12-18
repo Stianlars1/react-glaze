@@ -1,3 +1,4 @@
+import { StudioSelect } from "../components/StudioSelect";
 import { RIM_LIGHT_DEFAULTS, normalizeRimLight } from "react-glaze";
 import type { RimLightSettings } from "react-glaze";
 import type { Dispatch, SetStateAction } from "react";
@@ -27,35 +28,39 @@ export function RimLightControls({
     <div className="control-section">
       <div className="select-row">
         <label htmlFor="rim-light">Rim light</label>
-        <select
+        <StudioSelect
           id="rim-light"
           value={state.rimLight ? state.rimLight.mode : "off"}
-          onChange={(event) =>
+          onValueChange={(next) =>
             set(
-              event.target.value === "off"
+              next === "off"
                 ? false
-                : { mode: event.target.value as RimLightSettings["mode"] },
+                : { mode: next as RimLightSettings["mode"] },
             )
           }
-        >
-          <option value="off">Current · no rim</option>
-          <option value="static">Fixed rim</option>
-          <option value="pointer">Pointer rim</option>
-        </select>
+          options={[
+            ["off", "Off"],
+            ["static", "Fixed rim"],
+            ["pointer", "Pointer rim"],
+          ]}
+        />
       </div>
       {state.rimLight && (
         <>
           {state.rimLight.mode === "pointer" && (
             <div className="select-row">
               <label htmlFor="rim-on-leave">When pointer leaves</label>
-              <select
+              <StudioSelect
                 id="rim-on-leave"
                 value={state.rimLight.onLeave}
-                onChange={(event) => set({ onLeave: event.target.value as RimLightSettings["onLeave"] })}
-              >
-                <option value="return">Return to upper left</option>
-                <option value="hold">Keep last position</option>
-              </select>
+                onValueChange={(next) =>
+                  set({ onLeave: next as RimLightSettings["onLeave"] })
+                }
+                options={[
+                  ["return", "Return to upper left"],
+                  ["hold", "Keep last position"],
+                ]}
+              />
             </div>
           )}
           <Slider

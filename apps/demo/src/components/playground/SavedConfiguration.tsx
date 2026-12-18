@@ -1,4 +1,3 @@
-import { GlassButton } from "./GlassButton";
 import { useEffect, useState } from "react";
 import type { StudioState } from "./config";
 import {
@@ -43,7 +42,8 @@ export function SavedConfiguration({
         </p>
       </div>
       <div className="saved-config-actions">
-        <GlassButton
+        <button
+          type="button"
           onClick={() => {
             const error = saveConfig(state);
             if (!error) setSaved(readSavedConfig());
@@ -56,8 +56,9 @@ export function SavedConfiguration({
           }}
         >
           Save configuration
-        </GlassButton>
-        <GlassButton
+        </button>
+        <button
+          type="button"
           disabled={!saved.state}
           onClick={() => {
             const next = readSavedConfig();
@@ -72,8 +73,9 @@ export function SavedConfiguration({
           }}
         >
           Load saved
-        </GlassButton>
-        <GlassButton
+        </button>
+        <button
+          type="button"
           disabled={!saved.exists}
           onClick={() => {
             const error = deleteSavedConfig();
@@ -85,7 +87,7 @@ export function SavedConfiguration({
           }}
         >
           Delete saved
-        </GlassButton>
+        </button>
       </div>
       <p className="saved-config-status" role="status">
         {message ||

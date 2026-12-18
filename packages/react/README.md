@@ -16,7 +16,11 @@ Start with the three ready-made components, or compose your own interactions wit
 
 Licensed under [MIT](LICENSE). This is an experimental library for React 19 and Next.js. Desktop Chrome, Firefox and Safari are the targets; iPhone Safari is experimental. The optical lens, physical material values and studio lighting derive from the pinned Drawn To reference. See [third-party notices](THIRD-PARTY-NOTICES.md).
 
-## React Glaze 0.4.1
+## React Glaze 0.4.2
+
+Automatic capture now retains the last valid frame while a resized background or a toggled disclosure is recaptured. This prevents text from another section appearing inside the glass during reflow. No configuration change is needed. Use a bounded, opaque parent for each independent scene.
+
+### Slider Study preset (0.4.1)
 
 Use `preset="slider-study"` for the same material and pill shape as the studio's reference thumb.
 

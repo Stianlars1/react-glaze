@@ -1,5 +1,5 @@
-import { GlassDetails } from "./GlassDetails";
-import { GlassButton } from "./GlassButton";
+import { StudioSelect } from "../components/StudioSelect";
+import { StudioDetails } from "./StudioDetails";
 import { ShapeControls } from "./ShapeControls";
 import { RimLightControls } from "./RimLightControls";
 import { Slider } from "./Slider";
@@ -40,42 +40,44 @@ export function Controls({ state, setState, onPreset, onReset }: Props) {
     <aside className="inspector" aria-label="Settings">
       <div className="inspector-title">
         <h2>Material</h2>
-        <GlassButton className="text-button" onClick={onReset}>
+        <button type="button" className="text-button" onClick={onReset}>
           Reset
-        </GlassButton>
+        </button>
       </div>
       <div className="preset-control">
         <label htmlFor="preset">Preset</label>
         <div>
-          <select
+          <StudioSelect
             id="preset"
             value={state.preset}
-            onChange={(e) => onPreset(e.target.value as GlassPreset)}
-          >
-            <option value="liquid">Liquid - responsive</option>
-            <option value="slider-study">Slider Study</option>
-            <option value="prism">Prism - spectral edge</option>
-            <option value="reference">Studio glass - physical</option>
-            <option value="optical-type">Optical Type · Drawn To</option>
-            <option value="optical-flow">Optical Type · responsive</option>
-            <option value="quiet">Quiet</option>
-            <option value="frosted">Frosted</option>
-          </select>
+            onValueChange={(next) => onPreset(next as GlassPreset)}
+            options={[
+              ["liquid", "Liquid"],
+              ["slider-study", "Slider Study"],
+              ["prism", "Prism"],
+              ["reference", "Studio glass"],
+              ["optical-type", "Optical Type"],
+              ["optical-flow", "Optical Flow"],
+              ["quiet", "Quiet"],
+              ["frosted", "Frosted"],
+            ]}
+          />
         </div>
       </div>
       <div className="control-section">
         <div className="select-row">
           <label htmlFor="engine">Renderer</label>
-          <select
+          <StudioSelect
             id="engine"
             value={state.settings.engine}
-            onChange={(e) =>
-              set("engine", e.target.value as GlassSettings["engine"])
+            onValueChange={(next) =>
+              set("engine", next as GlassSettings["engine"])
             }
-          >
-            <option value="contour">Contour</option>
-            <option value="physical">Physical (classic)</option>
-          </select>
+            options={[
+              ["contour", "Contour"],
+              ["physical", "Physical (classic)"],
+            ]}
+          />
         </div>
         {state.settings.engine === "contour" && (
           <>
@@ -90,16 +92,17 @@ export function Controls({ state, setState, onPreset, onReset }: Props) {
         )}
         <div className="select-row">
           <label htmlFor="lighting">Reflections</label>
-          <select
+          <StudioSelect
             id="lighting"
             value={state.settings.lighting}
-            onChange={(e) =>
-              set("lighting", e.target.value as GlassSettings["lighting"])
+            onValueChange={(next) =>
+              set("lighting", next as GlassSettings["lighting"])
             }
-          >
-            <option value="studio">Original studio</option>
-            <option value="responsive">Responsive</option>
-          </select>
+            options={[
+              ["studio", "Original studio"],
+              ["responsive", "Responsive"],
+            ]}
+          />
         </div>
 
         {slider("Thickness", "thickness", 0, 3, 0.01)}
@@ -119,72 +122,75 @@ export function Controls({ state, setState, onPreset, onReset }: Props) {
           </span>
         </label>
       </div>
-      <GlassDetails className="control-details" title="Shape and size">
+      <StudioDetails className="control-details" title="Shape and size">
         <div className="control-section">
           <ShapeControls state={state} setState={setState} />
         </div>
-      </GlassDetails>
-      <GlassDetails className="control-details" title="Rim light">
+      </StudioDetails>
+      <StudioDetails className="control-details" title="Rim light">
         <RimLightControls state={state} setState={setState} />
-      </GlassDetails>
-      <GlassDetails className="control-details" title="Content and interaction">
+      </StudioDetails>
+      <StudioDetails
+        className="control-details"
+        title="Content and interaction"
+      >
         <div className="control-section">
           <div className="select-row">
             <label htmlFor="example">Example</label>
-            <select
+            <StudioSelect
               id="example"
               value={state.example}
-              onChange={(e) =>
+              onValueChange={(next) =>
                 setState((s) => ({
                   ...s,
-                  example: e.target.value as StudioState["example"],
+                  example: next as StudioState["example"],
                 }))
               }
-            >
-              <option value="landing-pill">Landing pill</option>
-              <option value="button">Simple button</option>
-              <option value="card">Mixed HTML</option>
-              <option value="type">Typography</option>
-              <option value="empty">Empty surface</option>
-            </select>
+              options={[
+                ["landing-pill", "Landing pill"],
+                ["button", "Simple button"],
+                ["card", "Mixed HTML"],
+                ["type", "Typography"],
+                ["empty", "Empty surface"],
+              ]}
+            />
           </div>
           <div className="select-row">
             <label htmlFor="content-mode">Content mode</label>
-            <select
+            <StudioSelect
               id="content-mode"
               value={state.settings.contentMode}
-              onChange={(e) =>
-                set(
-                  "contentMode",
-                  e.target.value as GlassSettings["contentMode"],
-                )
+              onValueChange={(next) =>
+                set("contentMode", next as GlassSettings["contentMode"])
               }
-            >
-              <option value="sharp">Sharp foreground</option>
-              <option value="refracted">Refracted content</option>
-            </select>
+              options={[
+                ["sharp", "Sharp foreground"],
+                ["refracted", "Refracted content"],
+              ]}
+            />
           </div>
           <p className="control-note">
             All examples use the same component. Refracted content is
             experimental; hit areas still follow the original DOM layout.
           </p>
         </div>
-      </GlassDetails>
-      <GlassDetails className="control-details" title="Advanced material">
+      </StudioDetails>
+      <StudioDetails className="control-details" title="Advanced material">
         <div className="control-section">
           {state.settings.engine === "physical" && (
             <div className="select-row">
               <label htmlFor="optics">Refraction model</label>
-              <select
+              <StudioSelect
                 id="optics"
                 value={state.settings.optics}
-                onChange={(e) =>
-                  set("optics", e.target.value as GlassSettings["optics"])
+                onValueChange={(next) =>
+                  set("optics", next as GlassSettings["optics"])
                 }
-              >
-                <option value="smooth">Smooth · filtered</option>
-                <option value="reference">Original · Optical Type</option>
-              </select>
+                options={[
+                  ["smooth", "Smooth"],
+                  ["reference", "Optical Type"],
+                ]}
+              />
             </div>
           )}
           {slider("Roughness", "roughness", 0, 0.6, 0.005)}
@@ -212,7 +218,7 @@ export function Controls({ state, setState, onPreset, onReset }: Props) {
             model. Shape, proportions and background also affect the appearance.
           </p>
         </div>
-      </GlassDetails>
+      </StudioDetails>
     </aside>
   );
 }

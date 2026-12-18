@@ -1,5 +1,4 @@
-import { GlassDetails } from "./GlassDetails";
-import { GlassButton } from "./GlassButton";
+import { StudioDetails } from "./StudioDetails";
 import Image from "next/image";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Dispatch, ReactNode, SetStateAction } from "react";
@@ -193,12 +192,13 @@ export function GlassPreview({
           Drag to explore.{isLandingPill ? " Click to frost." : ""}
           <span className="keyboard-hint"> Alt + arrows to move.</span>
         </p>
-        <GlassButton
+        <button
+          type="button"
           onClick={resetPosition}
           disabled={position.x === 0 && position.y === 0}
         >
           Center
-        </GlassButton>
+        </button>
       </div>
       <div className="preview-toolbar">
         <label className="motion-toggle">
@@ -245,13 +245,15 @@ export function GlassPreview({
         </div>
       </div>
       {children}
-      <GlassDetails className="scene-tools" title="Optical Type reference">
+      <StudioDetails className="scene-tools" title="Optical Type reference">
         {" "}
         <div className="reference-toolbar">
-          <GlassButton onClick={matchReference}>Match Optical Type</GlassButton>
+          <button type="button" onClick={matchReference}>
+            Match Optical Type
+          </button>
           <span>Original artwork, lens proportions and optical preset.</span>
         </div>
-      </GlassDetails>
+      </StudioDetails>
     </section>
   );
 }

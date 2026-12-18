@@ -1,4 +1,4 @@
-import { GlassButton } from "./GlassButton";
+import { StudioSelect } from "../components/StudioSelect";
 import { hasFixedRadius, isRatioShape } from "react-glaze";
 import type { GlassShape } from "react-glaze";
 import type { Dispatch, SetStateAction } from "react";
@@ -19,24 +19,14 @@ function DimensionControl({
     <div className="dimension-control">
       <div className="select-row">
         <label htmlFor={id}>{label}</label>
-        <select
+        <StudioSelect
           id={id}
           value={typeof value === "number" ? "fixed" : value}
-          onChange={(e) =>
-            onChange(
-              e.target.value === "fixed"
-                ? 240
-                : (e.target.value as StudioDimension),
-            )
+          onValueChange={(next) =>
+            onChange(next === "fixed" ? 240 : (next as StudioDimension))
           }
-        >
-          <option value="fixed">Fixed pixels</option>
-          {dimensionModes.map(([value, label]) => (
-            <option key={value} value={value}>
-              {label}
-            </option>
-          ))}
-        </select>
+          options={[["fixed", "Fixed pixels"], ...dimensionModes]}
+        />
       </div>
       {typeof value === "number" && (
         <label className="slider-row" htmlFor={id + "-value"}>
@@ -100,20 +90,21 @@ export function ShapeControls({
     <>
       <div className="select-row">
         <label htmlFor="shape">Shape</label>
-        <select
+        <StudioSelect
           id="shape"
           value={state.customShape ? "custom" : shape}
-          onChange={(e) => setShape(e.target.value as GlassShape | "custom")}
-        >
-          <option value="rounded">Rounded</option>
-          <option value="rectangle">Rectangle</option>
-          <option value="pill">Pill</option>
-          <option value="circle">Circle</option>
-          <option value="square">Square</option>
-          <option value="ellipse">Ellipse</option>
-          <option value="lens">Optical lens</option>
-          <option value="custom">Custom corners</option>
-        </select>
+          onValueChange={(next) => setShape(next as GlassShape | "custom")}
+          options={[
+            ["rounded", "Rounded"],
+            ["rectangle", "Rectangle"],
+            ["pill", "Pill"],
+            ["circle", "Circle"],
+            ["square", "Square"],
+            ["ellipse", "Ellipse"],
+            ["lens", "Optical lens"],
+            ["custom", "Custom corners"],
+          ]}
+        />
       </div>
       <DimensionControl
         label="Width"
@@ -144,13 +135,13 @@ export function ShapeControls({
       {hasFixedRadius(shape) ? (
         <p className="control-note">
           This shape sets its corner radius.{" "}
-          <GlassButton
+          <button
             type="button"
             className="text-button"
             onClick={() => setShape("custom")}
           >
             Customize corners
-          </GlassButton>
+          </button>
         </p>
       ) : (
         <label className="slider-row" htmlFor="setting-corner-radius">

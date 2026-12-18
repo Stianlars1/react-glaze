@@ -1,5 +1,4 @@
-import { GlassDetails } from "./GlassDetails";
-import { GlassButton } from "./GlassButton";
+import { StudioDetails } from "./StudioDetails";
 /* eslint-disable @next/next/no-img-element -- Uploaded thumbnails use browser-local image sources. */
 import { useRef } from "react";
 import { backgrounds } from "./config";
@@ -31,7 +30,8 @@ export function BackgroundPicker({
     <>
       <div className="scene-options" role="group" aria-label="Choose a scene">
         {materialScenes.map((scene, index) => (
-          <GlassButton
+          <button
+            type="button"
             key={scene.id}
             aria-pressed={selected === scene.id}
             onClick={() => onSelect(scene.id)}
@@ -40,10 +40,10 @@ export function BackgroundPicker({
               0{index + 1}
             </span>
             {scene.name}
-          </GlassButton>
+          </button>
         ))}
       </div>
-      <GlassDetails
+      <StudioDetails
         className="scene-tools"
         title="More backgrounds"
         description="4 scenes + your image"
@@ -57,10 +57,10 @@ export function BackgroundPicker({
             {backgrounds
               .filter((b) => !materialScenes.some((scene) => scene.id === b.id))
               .map((b) => (
-                <GlassButton
+                <button
+                  type="button"
                   key={b.id}
                   className="wallpaper-option"
-                  shape="rounded"
                   aria-pressed={selected === b.id}
                   title={b.description}
                   onClick={() => onSelect(b.id)}
@@ -75,19 +75,19 @@ export function BackgroundPicker({
                     <img src={b.src} alt="" />
                   )}
                   <span>{b.name}</span>
-                </GlassButton>
+                </button>
               ))}
             {custom && (
-              <GlassButton
+              <button
+                type="button"
                 className="wallpaper-option"
-                shape="rounded"
                 aria-pressed={selected === "custom"}
                 title={custom.name}
                 onClick={() => onSelect("custom")}
               >
                 <img src={custom.src} alt="" />
                 <span>Your image</span>
-              </GlassButton>
+              </button>
             )}
           </div>
           <div className="background-actions">
@@ -104,7 +104,8 @@ export function BackgroundPicker({
                 if (file) onUpload(file);
               }}
             />
-            <GlassButton
+            <button
+              type="button"
               onClick={() => input.current?.click()}
               disabled={loading}
             >
@@ -113,19 +114,23 @@ export function BackgroundPicker({
                 : custom
                   ? "Replace image"
                   : "Upload image"}
-            </GlassButton>
-            <GlassButton className="shuffle" onClick={onShuffle}>
+            </button>
+            <button type="button" className="shuffle" onClick={onShuffle}>
               Shuffle
-            </GlassButton>
+            </button>
           </div>
         </div>
         <div className="background-note">
           <span>
             Custom images stay in this tab and are not included in shared URLs.
           </span>
-          {custom && <GlassButton onClick={onRemove}>Remove image</GlassButton>}
+          {custom && (
+            <button type="button" onClick={onRemove}>
+              Remove image
+            </button>
+          )}
         </div>
-      </GlassDetails>
+      </StudioDetails>
       {error && (
         <p className="background-error" role="alert">
           {error}

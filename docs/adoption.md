@@ -2,7 +2,9 @@
 
 React Glaze is an experimental React 19 library licensed under MIT. The owner-selected product name is React Glaze and its npm package name is `react-glaze`. No background image prop, global provider or CSS import is required. The [package contract](../packages/react/README.md) documents the desktop Chrome/Firefox/Safari targets and experimental iPhone scope.
 
-## Upgrade to 0.4.1
+## Upgrade to 0.4.2
+
+No prop changes are required. This patch guards against stale background coordinates during disclosure toggles and changes in the capture root's layout dimensions. For editor chrome, prefer native controls on a solid background. If a control actually needs glass, give it a local opaque backdrop where appropriate. Inspect rapid open and close gestures in addition to the settled state.
 
 Use `preset="slider-study"` to apply the studio thumb's glass to your own content and layout. From 0.4.0, replace `preset="liquid" shape="pill" shadowOpacity={0}` with the new preset. Remove any extra `rimLight` if you want the study defaults. All existing presets remain available.
 
@@ -31,7 +33,7 @@ pnpm pack:local
 The command builds the package and prints a new archive path under `work/package-packs/`. Each run gets a separate directory. In your own React 19 or Next.js application:
 
 ```sh
-npm install /absolute/path/to/react-glaze-0.4.1.tgz
+npm install /absolute/path/to/react-glaze-0.4.2.tgz
 ```
 
 The installed library must be a real package directory, not a workspace symlink. Do not import from this workspace's source or copy its engine into the application. For a new archive with the same local version, install its new absolute path and restart the consuming app.

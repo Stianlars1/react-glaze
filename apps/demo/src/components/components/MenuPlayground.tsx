@@ -1,4 +1,5 @@
 "use client";
+import { StudioSelect } from "./StudioSelect";
 import { useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import {
@@ -194,7 +195,10 @@ export function MenuPlayground({
             onPointerDown={(event) => {
               if (
                 open &&
-                !(event.target instanceof Element && event.target.closest("button"))
+                !(
+                  event.target instanceof Element &&
+                  event.target.closest("button")
+                )
               )
                 setOpen(false);
             }}
@@ -241,10 +245,7 @@ export function MenuPlayground({
           <div data-liquid-overlay="">
             <div className="components-preview-caption">
               <p role="status">{message}</p>
-              <button
-                type="button"
-                onClick={() => setOpen((value) => !value)}
-              >
+              <button type="button" onClick={() => setOpen((value) => !value)}>
                 {open ? "Close" : "Open"}
               </button>
             </div>
@@ -265,59 +266,50 @@ export function MenuPlayground({
           </div>
           <fieldset>
             <legend>Composition</legend>
-            <label className="components-control-row">
+            <div className="components-control-row">
               Actions
-              <select
+              <StudioSelect
                 aria-label="Action count"
-                value={config.count}
-                onChange={(e) => patch({ count: Number(e.target.value) })}
-              >
-                {choices.map((_, i) => (
-                  <option key={i} value={i + 1}>
-                    {i + 1}
-                  </option>
-                ))}
-              </select>
-            </label>
+                value={String(config.count)}
+                onValueChange={(next) => patch({ count: Number(next) })}
+                options={choices.map((_, i) => [String(i + 1), String(i + 1)])}
+              />
+            </div>
             {kind === "actions" && (
-              <label className="components-control-row">
+              <div className="components-control-row">
                 Layout
-                <select
+                <StudioSelect
                   aria-label="Action layout"
                   value={config.layout}
-                  onChange={(e) => {
-                    const layout = e.target.value as GlassActionLayout;
+                  onValueChange={(next) => {
+                    const layout = next as GlassActionLayout;
                     patch({
                       layout,
                       direction: layout === "row" ? "right" : "top",
                     });
                   }}
-                >
-                  <option value="fan">Fan / around</option>
-                  <option value="row">Row</option>
-                  <option value="column">Column</option>
-                </select>
-              </label>
+                  options={[
+                    ["fan", "Fan / around"],
+                    ["row", "Row"],
+                    ["column", "Column"],
+                  ]}
+                />
+              </div>
             )}
-            <label className="components-control-row">
+            <div className="components-control-row">
               Direction
-              <select
+              <StudioSelect
                 aria-label="Opening direction"
                 value={config.direction}
-                onChange={(e) =>
-                  patch({ direction: e.target.value as GlassDirection })
+                onValueChange={(next) =>
+                  patch({ direction: next as GlassDirection })
                 }
-              >
-                {(kind === "menu"
+                options={(kind === "menu"
                   ? ["top", "right", "bottom", "left"]
                   : directions
-                ).map((d) => (
-                  <option key={d} value={d}>
-                    {d}
-                  </option>
-                ))}
-              </select>
-            </label>
+                ).map((d) => [d, d[0].toUpperCase() + d.slice(1)])}
+              />
+            </div>
             {kind === "actions" && (
               <>
                 <label className="components-range">

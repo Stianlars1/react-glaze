@@ -380,7 +380,6 @@
   font-size: 0.75rem;
   margin-bottom: var(--space-4);
 }
-.components-controls select,
 .components-controls input[type="number"] {
   max-width: 115px;
   border: var(--border-width) solid hsl(var(--border));
@@ -533,13 +532,6 @@
 .components-editor .preview {
   height: clamp(23rem, calc(100svh - 25rem), 51rem);
 }
-.components-editor .glass-control[data-liquid-host] {
-  box-shadow: none;
-  background: transparent;
-}
-.components-editor .glass-control:not([aria-pressed="true"])::before {
-  background: hsl(var(--background) / 0.9);
-}
 .components-editor .inspector-title {
   margin-bottom: var(--space-3);
 }
@@ -586,9 +578,7 @@
   width: auto;
   gap: var(--space-4);
 }
-.components-editor .slider-row input:focus-visible {
-  outline-offset: 0;
-}
+
 .components-editor .workspace-intro .visually-hidden {
   position: absolute;
   width: 1px;

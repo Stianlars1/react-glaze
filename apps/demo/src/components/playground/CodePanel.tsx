@@ -1,5 +1,4 @@
 import { CopyButton } from "./CopyButton";
-import { GlassButton } from "./GlassButton";
 import { useState } from "react";
 import { trackDemoEvent } from "@/lib/analytics";
 import { componentCode, componentProps, shareableState } from "./config";
@@ -31,13 +30,14 @@ export function CodePanel({ state }: { state: StudioState }) {
         <h2 id="code-title">Make it yours.</h2>
         <div className="code-tabs" role="group" aria-label="Code format">
           {(["jsx", "json"] as const).map((value) => (
-            <GlassButton
+            <button
+              type="button"
               key={value}
               aria-pressed={format === value}
               onClick={() => setFormat(value)}
             >
               {value.toUpperCase()}
-            </GlassButton>
+            </button>
           ))}
         </div>
         <CopyButton
