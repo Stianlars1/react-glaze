@@ -16,9 +16,9 @@ Start with the three ready-made components, or compose your own interactions wit
 
 **Experimental.** Desktop Chrome, Firefox and Safari are the targets; iPhone Safari is experimental. Background capture is asynchronous and has [documented limitations](packages/react/README.md#known-limits).
 
-## React Glaze 0.4.2
+## React Glaze 0.4.3
 
-The automatic backdrop now waits for a matching snapshot after a disclosure toggle or a change in background size. The [studio](https://react-glaze.app/components) keeps the glass in the preview and uses solid controls for editing.
+Frosted glass blurs again, the glass comes back after a lost GPU, and press lift grows around the center like the iOS 26 slider and switch. An existing `pressLift` now lifts more than before. See [what changed](packages/react/README.md#react-glaze-043).
 
 `<LiquidGlass preset="slider-study">Preview</LiquidGlass>` uses the clear pill from the [slider study](https://react-glaze.app/components?component=glass&study=slider). Your content and CSS set the size. The editor keeps the selected example and dimensions when you apply it.
 

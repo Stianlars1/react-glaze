@@ -1,6 +1,6 @@
 # React Glaze
 
-> react-glaze is the MIT-licensed React 19 package for liquid glass in React and Next.js. Version 0.4.2 fixes stale backdrop sampling during resizing and disclosure toggles. The slider-study preset is available since 0.4.1. Use the public ESM entrypoint and native elements.
+> react-glaze is the MIT-licensed React 19 package for liquid glass in React and Next.js. Version 0.4.3 restores the blur of rough glass, recovers after a lost GPU and makes pressLift grow around the center. The same pressLift value lifts more than in 0.4.2: use about 0.14 on a button and 1 on a slider thumb. The slider-study preset is available since 0.4.1. Use the public ESM entrypoint and native elements.
 
 ## Canonical sources
 

@@ -16,9 +16,23 @@ Start with the three ready-made components, or compose your own interactions wit
 
 Licensed under [MIT](LICENSE). This is an experimental library for React 19 and Next.js. Desktop Chrome, Firefox and Safari are the targets; iPhone Safari is experimental. The optical lens, physical material values and studio lighting derive from the pinned Drawn To reference. See [third-party notices](THIRD-PARTY-NOTICES.md).
 
-## React Glaze 0.4.2
+## React Glaze 0.4.3
 
-Automatic capture now retains the last valid frame while a resized background or a toggled disclosure is recaptured. This prevents text from another section appearing inside the glass during reflow. No configuration change is needed. Use a bounded, opaque parent for each independent scene.
+**Check your `pressLift` values.** The glass now grows evenly around its center, with the spring of the iOS 26 slider and switch. The same value lifts more than before: 0.25 grew the glass by 4 to 6% and now grows it by 14%. Use about 0.14 for an ordinary button and 1 for a slider thumb.
+
+**Rough glass looks softer.** `roughness` and `preset="frosted"` give an even blur again in Contour, without double images. `preset="reference"` has the blur it had in 0.3.1. Clear glass looks the same.
+
+Fixes that need no change in your code:
+
+- The glass returns after the browser loses its GPU device. Repeated failures are retried up to eight times, with growing pauses.
+- An inline `getBackdrop` callback no longer creates a new GPU device on every render. A stable callback is still the better choice.
+- With WebGL2 and `jelly`, the edge light no longer jumps between the top and bottom edge.
+- SVG shapes colored by a stylesheet or by `currentColor` keep their color inside the glass.
+- An `onError` callback that throws no longer stops other surfaces from recovering.
+
+### Backdrop during layout changes (0.4.2)
+
+Automatic capture retains the last valid frame while a resized background or a toggled disclosure is recaptured. This prevents text from another section appearing inside the glass during reflow. Use a bounded, opaque parent for each independent scene.
 
 ### Slider Study preset (0.4.1)
 
