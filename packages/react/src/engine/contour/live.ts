@@ -14,6 +14,9 @@ interface Entry extends Pane {
   callbacks: GlassCallbacks;
   renders: number;
   last: number;
+  /** The callback of the latest render; differs from live.read until the next tick. */
+  read: Source;
+  live: Live;
 }
 const sources = new Map<Source, Live>();
 class Live {
@@ -47,6 +50,8 @@ class Live {
   }
   private tick(now: number) {
     this.frame = 0;
+    this.regroup();
+    if (!this.entries.size || this.renderer.waiting) return;
     const active = Array.from(this.entries.values()).filter(
       (e) => e.settings.enabled,
     );
@@ -103,30 +108,66 @@ class Live {
       this.fail(error as Error);
     }
   }
-  add(e: Entry): GlassHandle {
+  add(e: Entry) {
+    e.live = this;
     this.entries.set(e.host, e);
     this.observer.observe(e.host);
     this.wake();
-    return {
-      update: (settings, callbacks) => {
-        e.settings = settings;
-        e.callbacks = callbacks;
-        if (!settings.enabled) e.canvas.style.visibility = "hidden";
-        this.wake();
-      },
-      dispose: () => {
-        if (!this.entries.delete(e.host)) return;
-        this.observer.unobserve(e.host);
-        this.renderer.remove(e);
-        if (!this.entries.size) {
-          sources.delete(this.read);
-          this.observer.disconnect();
-          cancelAnimationFrame(this.frame);
-          this.renderer.dispose();
-        }
-      },
-    };
   }
+  update(e: Entry, settings: GlassSettings, callbacks: GlassCallbacks) {
+    e.settings = settings;
+    e.callbacks = callbacks;
+    if (!settings.enabled) e.canvas.style.visibility = "hidden";
+    this.wake();
+  }
+  // An inline callback has a new identity on every render. By the next frame
+  // every pane of that render has its new one, so a group that still agrees
+  // keeps its GPU state and only reads from the new callback.
+  private regroup() {
+    const entries = [...this.entries.values()];
+    if (entries.every((e) => e.read === this.read)) return;
+    const next = entries[0].read;
+    const other = sources.get(next);
+    // A pane mounted in the same render already opened a group for the new
+    // callback. Take it in while it has nothing to draw with.
+    if (
+      entries.every((e) => e.read === next) &&
+      (!other || (this.renderer.ready && !other.renderer.ready))
+    ) {
+      for (const e of other ? [...other.entries.values()] : []) {
+        other!.drop(e);
+        this.add(e);
+      }
+      sources.delete(this.read);
+      this.read = next;
+      sources.set(next, this);
+      return;
+    }
+    for (const e of entries)
+      if (e.read !== this.read) {
+        liveFor(e.read).add(e);
+        this.drop(e);
+      }
+  }
+  drop(e: Entry) {
+    if (!this.entries.delete(e.host)) return;
+    this.observer.unobserve(e.host);
+    this.renderer.remove(e);
+    if (!this.entries.size) {
+      sources.delete(this.read);
+      this.observer.disconnect();
+      cancelAnimationFrame(this.frame);
+      this.renderer.dispose();
+    }
+  }
+}
+function liveFor(source: Source) {
+  let live = sources.get(source);
+  if (!live) {
+    live = new Live(source);
+    sources.set(source, live);
+  }
+  return live;
 }
 export function mountSource(
   host: HTMLElement,
@@ -134,13 +175,12 @@ export function mountSource(
   settings: GlassSettings,
   callbacks: GlassCallbacks,
   source: Source,
-) {
-  let live = sources.get(source);
-  if (!live) {
-    live = new Live(source);
-    sources.set(source, live);
-  }
-  return live.add({
+  replaceCanvas?: () => void,
+): GlassHandle {
+  const live = liveFor(source);
+  const entry: Entry = {
+    live,
+    read: source,
     host,
     canvas,
     settings,
@@ -150,5 +190,20 @@ export function mountSource(
     renders: 0,
     last: -Infinity,
     resolution: new SurfaceResolution(),
-  });
+    replaceCanvas,
+  };
+  live.add(entry);
+  let disposed = false;
+  return {
+    update(next, cb, read) {
+      if (disposed) return;
+      if (read) entry.read = read;
+      entry.live.update(entry, next, cb);
+    },
+    dispose() {
+      if (disposed) return;
+      disposed = true;
+      entry.live.drop(entry);
+    },
+  };
 }

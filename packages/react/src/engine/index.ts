@@ -43,6 +43,7 @@ interface View {
   lastMetrics: number;
   renderer?: RendererPool;
   presentationSelected?: boolean;
+  replaceCanvas?: () => void;
 }
 interface Motion {
   animation: Animation;
@@ -915,6 +916,7 @@ export function mountGlass(
   callbacks: GlassCallbacks,
   legacy?: typeof RendererPool,
   source?: GlassOptions["getBackdrop"],
+  replaceCanvas?: () => void,
 ): GlassHandle {
   if (legacy) Physical = legacy;
   if (
@@ -922,7 +924,14 @@ export function mountGlass(
     settings.engine === "contour" &&
     settings.contentMode === "sharp"
   )
-    return mountSource(host, canvas, settings, callbacks, source);
+    return mountSource(
+      host,
+      canvas,
+      settings,
+      callbacks,
+      source,
+      replaceCanvas,
+    );
 
   const root = findBackdrop(host);
   let group = groups.get(root);
@@ -940,6 +949,7 @@ export function mountGlass(
     ready: false,
     renders: 0,
     lastMetrics: -Infinity,
+    replaceCanvas,
   };
   group.add(view);
   let disposed = false;

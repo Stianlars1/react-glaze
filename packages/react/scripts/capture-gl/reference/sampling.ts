@@ -24,7 +24,7 @@ export function createOpticalMaterial() {
     ...material.defines,
     USE_TRANSMISSION: "",
   };
-  material.customProgramCacheKey = () => "liquid-direct-reflections-v3";
+  material.customProgramCacheKey = () => "liquid-direct-reflections-v4";
   material.onBeforeCompile = (shader) => {
     // Three is pinned; fail visibly if a future upgrade changes these chunks.
     if (
@@ -61,13 +61,7 @@ export function createOpticalMaterial() {
      vec2 dx = dFdx(uv), dy = dFdy(uv);
      float footprint = max(length(dx * liquidSize), length(dy * liquidSize));
      float roughLod = log2(liquidSize.x) * applyIorToRoughness(roughness, ior);
-     // Perceptual roughness maps to squared microsurface roughness. Use the
-     // trilinear sampler and preserve the footprint floor on compressed edges.
-     if (liquidReference < 0.5) {
-       float lod = max(log2(max(1.0, footprint)), roughLod * roughness);
-       return textureLod(liquidBackdrop, uv, lod);
-     }
-     float sourceLod = roughLod;
+     float sourceLod = liquidReference > 0.5 ? roughLod : max(log2(max(1.0, footprint)), roughLod);
      float lastMip = floor(log2(max(liquidSize.x, liquidSize.y)));
      if (sourceLod >= lastMip) return textureLod(liquidBackdrop, uv, lastMip);
      return textureBicubic(liquidBackdrop, uv, sourceLod);`,

@@ -20,6 +20,11 @@ import {
 import { getMimeType } from "html-to-image/lib/mimes.js";
 import { resourceToDataURL } from "html-to-image/lib/dataurl.js";
 
+const SVG_PAINTED =
+  "svg, defs, symbol, marker, pattern, clipPath, mask, switch, a, g, path, circle, ellipse, rect, line, polyline, polygon, text, tspan, use, stop";
+// Paint that a shape does not inherit from its parent.
+const SVG_OWN = new Set(["opacity", "stop-color", "stop-opacity"]);
+
 async function cloneCanvasElement(canvas: HTMLCanvasElement) {
   const dataURL = canvas.toDataURL();
   if (dataURL === "data:,") {
@@ -79,12 +84,16 @@ async function cloneSingleNode<T extends HTMLElement>(
 
   const clone = node.cloneNode(isSVGElement(node)) as T;
   // A deep SVG clone keeps attributes but loses CSS from the document.
-  // Freeze computed paint only on paths that are absent from the HTML walk.
+  // Freeze computed paint on the shapes that are absent from the HTML walk.
   if (isSVGElement(node)) {
-    const paths = node.querySelectorAll("path");
-    const copies = clone.querySelectorAll("path");
-    paths.forEach((path, i) => {
-      const style = getComputedStyle(path);
+    const shapes = node.querySelectorAll(SVG_PAINTED);
+    const copies = clone.querySelectorAll<SVGElement>(SVG_PAINTED);
+    shapes.forEach((shape, i) => {
+      const style = getComputedStyle(shape);
+      // Leave inherited paint to inheritance: a shape drawn through <use> takes
+      // it from there. The root <svg> gets its full computed style in decorate.
+      const parent =
+        shape.parentElement && getComputedStyle(shape.parentElement);
       for (const name of [
         "opacity",
         "stroke",
@@ -92,11 +101,20 @@ async function cloneSingleNode<T extends HTMLElement>(
         "stroke-width",
         "stroke-dasharray",
         "stroke-dashoffset",
+        "stroke-linecap",
+        "stroke-linejoin",
         "fill",
         "fill-opacity",
+        "fill-rule",
+        "stop-color",
+        "stop-opacity",
       ]) {
         const value = style.getPropertyValue(name);
-        if (value) copies[i].style.setProperty(name, value);
+        const inherited =
+          !SVG_OWN.has(name) &&
+          !shape.hasAttribute(name) &&
+          parent?.getPropertyValue(name) === value;
+        if (value && !inherited) copies[i].style.setProperty(name, value);
       }
     });
   }

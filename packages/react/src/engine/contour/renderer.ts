@@ -10,7 +10,13 @@ export interface Pane {
   canvas: HTMLCanvasElement;
   settings: GlassSettings;
   resolution: SurfaceResolution;
+  /** Asks the owner for a new canvas element, after which the pane remounts. */
+  replaceCanvas?: () => void;
 }
+// A lost GPU is acquired again, but not forever when it keeps failing.
+const MAX_LOSSES = 8;
+const LOSS_WINDOW = 60_000;
+const MAX_DELAY = 30_000;
 function color(hex: string) {
   return [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
 }
@@ -30,14 +36,52 @@ export class Contour {
     private wake: () => void,
     private fail: (error: Error) => void,
   ) {}
+  private losses = 0;
+  private lastLoss = -Infinity;
+  private retry?: ReturnType<typeof setTimeout>;
+  // Hide the panes through fail(), then let the next draw acquire a new
+  // backend. Every pane repaints because its key is gone.
+  private lost(error: Error) {
+    if (this.disposed) return;
+    const now = performance.now();
+    this.losses = now - this.lastLoss < LOSS_WINDOW ? this.losses + 1 : 1;
+    this.lastLoss = now;
+    const old = this.backend;
+    this.backend = undefined;
+    this.image = undefined;
+    this.revision = -1;
+    for (const state of this.state.values()) state.key = undefined;
+    old?.dispose();
+    this.fail(error);
+    if (this.losses > MAX_LOSSES) return;
+    clearTimeout(this.retry);
+    this.retry = setTimeout(
+      () => {
+        this.loading = false;
+        this.wake();
+      },
+      this.losses < 2 ? 0 : Math.min(MAX_DELAY, 500 * 2 ** (this.losses - 2)),
+    );
+  }
+  /** True once a backend can draw. */
+  get ready() {
+    return Boolean(this.backend);
+  }
+  /** Acquiring, backing off or given up: wake() is called when that changes. */
+  get waiting() {
+    return this.loading && !this.backend;
+  }
   private start() {
     if (this.loading) return;
     this.loading = true;
+    // The device can go before this promise delivers it.
+    let dead = false;
     acquire((e) => {
-      if (!this.disposed) this.fail(e);
+      dead = true;
+      this.lost(e);
     })
       .then((d) => {
-        if (this.disposed) {
+        if (this.disposed || dead) {
           d.dispose();
           return;
         }
@@ -45,7 +89,10 @@ export class Contour {
         this.wake();
       })
       .catch((e) => {
-        if (!this.disposed) this.fail(e);
+        if (this.disposed) return;
+        // A driver that is still resetting can refuse the first attempts.
+        if (this.losses) this.lost(e);
+        else this.fail(e);
       });
   }
   forget(p: Pane) {
@@ -59,6 +106,7 @@ export class Contour {
   }
   dispose() {
     this.disposed = true;
+    clearTimeout(this.retry);
     for (const p of this.state.keys()) this.remove(p);
     this.backend?.dispose();
     this.image = undefined;
@@ -76,6 +124,13 @@ export class Contour {
       return;
     }
     const { host, canvas, settings: s } = p;
+    // A canvas keeps its first context type for life. After a loss the other
+    // backend may take over, and it needs an element of its own.
+    const painted = canvas.dataset.renderer;
+    if (painted && painted !== d.name && p.replaceCanvas) {
+      p.replaceCanvas();
+      return;
+    }
     const r = host.getBoundingClientRect(),
       b = source.bounds;
     if (!(r.width && r.height && b.width && b.height)) {
@@ -179,6 +234,11 @@ export class Contour {
       0,
       0.95,
     );
+    // Blur radius in output pixels. The default roughness (0.015) stays below
+    // the threshold, so clear glass never reads or builds a mip level.
+    const sigma = 32 * s.roughness ** 1.65 * ratio;
+    const mix = clamp((sigma - 0.25) / 0.75, 0, 1);
+    const soft = mix * mix * (3 - 2 * mix);
     const params = {
       scope: [width, height, bend * (1 + 0.15 * lift), 0],
       rect: [px * ratio, py * ratio, boxW * ratio, boxH * ratio],
@@ -211,10 +271,10 @@ export class Contour {
       tint: [...tint, 0],
       tone: [...rgb, 1 - s.transmission],
       material: [
-        s.roughness * s.roughness * 12 * ratio,
+        sigma,
         s.exposure,
         s.clearcoat * (1 - 0.65 * s.clearcoatRoughness),
-        0,
+        soft,
       ],
       radiiA: [...radiiPx[0], ...radiiPx[1]],
       radiiB: [...radiiPx[2], ...radiiPx[3]],

@@ -1,10 +1,12 @@
 import { shader } from "./wgsl.js";
 import type { Backend } from "./device.js";
+import { createMipmaps } from "./mipmaps.js";
 // WebGPU's usage flags are constants in the WebGPU IDL. The TypeScript
 // DOM types in this workspace expose GPU interfaces without the flag globals.
 const textureUsage = 0x02 | 0x04 | 0x10; // COPY_DST | TEXTURE_BINDING | RENDER_ATTACHMENT
 const bufferUsage = 0x40 | 0x08; // UNIFORM | COPY_DST
 const listeners = new WeakMap<GPUDevice, Set<(e: Error) => void>>();
+const gone = new WeakSet<GPUDevice>();
 const pipelines = new WeakMap<GPUDevice, Promise<GPURenderPipeline>>();
 interface Binding {
   context: GPUCanvasContext;
@@ -28,16 +30,21 @@ export async function webgpu(
     pipelines.set(device, pipeline);
   }
   const program = await pipeline;
+  // Its listeners have already been called, so nobody would tell this one.
+  if (gone.has(device)) throw new Error("WebGPU device lost");
   const sampler = device.createSampler({
     minFilter: "linear",
     magFilter: "linear",
+    mipmapFilter: "linear",
   });
   const views = new Map<HTMLCanvasElement, Binding>();
   let texture: GPUTexture;
+  let mipmapped = false;
   const notify = listeners.get(device) ?? new Set<(e: Error) => void>();
   if (!listeners.has(device)) {
     listeners.set(device, notify);
     void device.lost.then((info) => {
+      gone.add(device);
       for (const cb of notify)
         cb(new Error("WebGPU device lost: " + info.message));
     });
@@ -62,6 +69,7 @@ export async function webgpu(
         texture?.destroy();
         texture = device.createTexture({
           size: [width, height],
+          mipLevelCount: 1 + Math.floor(Math.log2(Math.max(width, height))),
           format: "rgba8unorm",
           usage: textureUsage,
         });
@@ -70,6 +78,7 @@ export async function webgpu(
         width,
         height,
       ]);
+      mipmapped = false;
     },
     draw(canvas, params, w, h) {
       if (canvas.width !== w) canvas.width = w;
@@ -102,6 +111,11 @@ export async function webgpu(
       }
       device.queue.writeBuffer(v.buffer, 0, values);
       const encoder = device.createCommandEncoder();
+      // Only frosted panes read the smaller levels, once per backdrop upload.
+      if (params.material[3] > 0 && !mipmapped) {
+        createMipmaps(device, encoder, texture);
+        mipmapped = true;
+      }
       const pass = encoder.beginRenderPass({
         colorAttachments: [
           {
