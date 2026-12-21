@@ -31,10 +31,11 @@ export function drawingBufferSize(
   currentHeight: number,
   width: number,
   height: number,
+  budget = MAX_PIXELS,
 ) {
   const grownWidth = Math.max(currentWidth, width),
     grownHeight = Math.max(currentHeight, height);
-  return grownWidth * grownHeight <= MAX_PIXELS
+  return grownWidth * grownHeight <= budget
     ? { width: grownWidth, height: grownHeight }
     : { width, height };
 }

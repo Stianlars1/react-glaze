@@ -238,26 +238,81 @@ test("a device that is lost again right away is not replaced at once", async (t)
   assert.equal(gpu.devices.length, 3);
 });
 
-test("an onError that throws does not stop the recovery", async (t) => {
+test("an onError that throws does not stop the recovery of any group", async (t) => {
   const env = install(t), { gpu, run } = env;
-  const view = await mount(env);
+  const first = await mount(env), second = await mount(env, {}, () => backdrop());
   await run(4);
-  view.callbacks.onError = () => {
+  assert.equal(gpu.devices.length, 1);
+  first.callbacks.onError = () => {
     throw new Error("from the app");
   };
-  const uncaught = [];
-  const listeners = process.listeners("unhandledRejection");
-  process.removeAllListeners("unhandledRejection");
-  process.on("unhandledRejection", (e) => uncaught.push(e.message));
-  env.cleanups.push(() => {
-    process.removeAllListeners("unhandledRejection");
-    listeners.forEach((l) => process.on("unhandledRejection", l));
-  });
+  const reported = [];
+  for (const type of ["unhandledRejection", "uncaughtException"]) {
+    const listeners = process.listeners(type);
+    process.removeAllListeners(type);
+    process.on(type, (e) => reported.push(e.message));
+    env.cleanups.push(() => {
+      process.removeAllListeners(type);
+      listeners.forEach((l) => process.on(type, l));
+    });
+  }
   gpu.devices[0].lose();
   await run(6);
-  assert.deepEqual(uncaught, ["from the app"]);
+  assert.deepEqual(reported, ["from the app"], "the app still sees its error");
   assert.equal(gpu.devices.length, 2);
-  assert.equal(view.canvas.style.visibility, "visible");
+  assert.deepEqual(second.log, ["ready", "error", "ready"]);
+  for (const view of [first, second])
+    assert.equal(view.canvas.style.visibility, "visible");
+});
+
+test("a replaced canvas keeps the backend that asked for it", async (t) => {
+  const env = install(t), { gpu, run } = env;
+  const fresh = pane().canvas;
+  const view = await mount(env, {}, backdrop, () =>
+    view.handle.update(view.settings, view.callbacks, undefined, fresh));
+  view.canvas.dataset.renderer = "contour-webgl2";
+  await run(5);
+  assert.equal(gpu.devices.length, 1);
+  assert.equal(gpu.devices[0].destroyed, false);
+  assert.deepEqual(view.log, ["ready"]);
+  assert.equal(fresh.dataset.renderer, "contour-webgpu");
+});
+
+test("every pane repaints when a new callback brings another image", async (t) => {
+  const env = install(t), { gpu, run } = env;
+  const a = await mount(env), b = await mount(env);
+  await run(4);
+  const before = gpu.draws;
+  const other = { width: 64, height: 32 };
+  const next = () => ({ ...backdrop(), image: other });
+  for (const v of [a, b]) v.handle.update(v.settings, v.callbacks, next);
+  await run(3);
+  assert.equal(gpu.draws - before, 2);
+});
+
+test("a group does not take in a pane that has moved on", async (t) => {
+  const env = install(t), { run } = env;
+  const a = await mount(env);
+  await run(4);
+  const reads = [];
+  const next = () => (reads.push("next"), backdrop());
+  const last = () => (reads.push("last"), backdrop());
+  a.handle.update(a.settings, a.callbacks, next);
+  const b = await mount(env, {}, next);
+  let seen;
+  b.callbacks.onReady = () => (seen ??= reads.at(-1));
+  b.handle.update(b.settings, b.callbacks, last);
+  await run(6);
+  assert.equal(seen, "last");
+});
+
+test("WebGL2 turns the rim the same way as WebGPU while jelly drags it", async () => {
+  // GL counts window rows from the bottom and uv from the top, so its
+  // vertical derivative has the opposite sign of the one in WGSL.
+  const { shader: glsl } = await import("../dist/engine/contour/glsl.js");
+  const { shader: wgsl } = await import("../dist/engine/contour/wgsl.js");
+  assert.match(glsl, /vec2\(dFdx\(z\),-dFdy\(z\)\)/);
+  assert.match(wgsl, /vec2f\(dpdx\(z\),dpdy\(z\)\)/);
 });
 
 test("a pane mounted together with a new inline callback joins the running group", async (t) => {
@@ -273,7 +328,7 @@ test("a pane mounted together with a new inline callback joins the running group
   assert.deepEqual([a.log, b.log], [["ready"], ["ready"]]);
 });
 
-test("WebGL2 takes over with a new canvas, and its scratch buffer only grows", async (t) => {
+test("WebGL2 takes over with a new canvas, and its scratch buffer stays bounded", async (t) => {
   const env = install(t), { gpu, run } = env;
   let replaced = 0;
   const first = await mount(env, {}, backdrop, () => replaced++);
@@ -298,8 +353,15 @@ test("WebGL2 takes over with a new canvas, and its scratch buffer only grows", a
   const backend = webgl(noop);
   resizes = 0;
   for (let i = 0; i < 10; i++)
-    for (const [w, h] of [[2560, 160], [600, 1800]])
+    for (const [w, h] of [[3456, 128], [560, 2100]])
       backend.draw(first.canvas, { material: [0, 1, 1, 0] }, w, h);
   assert.equal(resizes, 2); // one side for each pane, then never again
+  let peak = 0;
+  for (const [w, h] of [[4096, 128], [128, 4096], [4096, 128]]) {
+    backend.draw(first.canvas, { material: [0, 1, 1, 0] }, w, h);
+    peak = Math.max(peak, sheet.width * sheet.height);
+    assert.ok(sheet.width >= w && sheet.height >= h);
+  }
+  assert.ok(peak <= 4 * 2_097_152, "extreme shapes do not keep a huge buffer");
   backend.dispose();
 });

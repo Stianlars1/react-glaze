@@ -25,6 +25,7 @@ import type { SurfaceDraw } from "./atlas.js";
 import type { RendererPool } from "./pool.js";
 import { Contour } from "./contour/renderer.js";
 import { mountSource } from "./contour/live.js";
+import { notifyError } from "./notify.js";
 import type { GlassOptions } from "../types.js";
 let Physical: typeof RendererPool;
 import { isViewportAnchored } from "./presentation.js";
@@ -435,12 +436,21 @@ class Backdrop {
     );
     directOwner = view;
   }
-  update(view: View, next: GlassSettings, callbacks: GlassCallbacks) {
+  update(
+    view: View,
+    next: GlassSettings,
+    callbacks: GlassCallbacks,
+    canvas?: HTMLCanvasElement,
+  ) {
     const changed = Object.keys(next).some(
       (key) =>
         next[key as keyof GlassSettings] !==
         view.settings[key as keyof GlassSettings],
     );
+    if (canvas && canvas !== view.canvas) {
+      this.contour.adopt(view, canvas);
+      this.queue.viewChanged();
+    }
     const source =
       view.settings.contentMode !== next.contentMode ||
       view.settings.enabled !== next.enabled ||
@@ -885,7 +895,7 @@ class Backdrop {
       (view.renderer ?? pool)?.forget(view.canvas);
       view.canvas.style.visibility = "hidden";
       view.ready = false;
-      view.callbacks.onError?.(e);
+      notifyError(view.callbacks, e);
     }
   }
   private dispose() {
@@ -954,8 +964,8 @@ export function mountGlass(
   group.add(view);
   let disposed = false;
   return {
-    update(next, cb) {
-      if (!disposed) group.update(view, next, cb);
+    update(next, cb, _source, replacement) {
+      if (!disposed) group.update(view, next, cb, replacement);
     },
     dispose() {
       if (disposed) return;

@@ -10,7 +10,7 @@ export interface Pane {
   canvas: HTMLCanvasElement;
   settings: GlassSettings;
   resolution: SurfaceResolution;
-  /** Asks the owner for a new canvas element, after which the pane remounts. */
+  /** Asks the owner for a new canvas element, which arrives through adopt(). */
   replaceCanvas?: () => void;
 }
 // A lost GPU is acquired again, but not forever when it keeps failing.
@@ -33,7 +33,12 @@ export class Contour {
   private revision = -1;
   private state = new Map<
     Pane,
-    { motion: Motion; key?: string; styleKey?: string }
+    {
+      motion: Motion;
+      key?: string;
+      styleKey?: string;
+      image?: GlassBackdrop["image"];
+    }
   >();
   constructor(
     private wake: () => void,
@@ -52,7 +57,8 @@ export class Contour {
     this.backend = undefined;
     this.image = undefined;
     this.revision = -1;
-    for (const state of this.state.values()) state.key = undefined;
+    for (const state of this.state.values())
+      state.key = state.image = undefined;
     old?.dispose();
     clearTimeout(this.retry);
     if (this.losses <= MAX_LOSSES)
@@ -101,7 +107,14 @@ export class Contour {
   }
   forget(p: Pane) {
     const state = this.state.get(p);
-    if (state) state.key = undefined;
+    if (state) state.key = state.image = undefined;
+  }
+  /** Moves a pane to a new canvas and keeps the backend and its loss count. */
+  adopt(p: Pane, canvas: HTMLCanvasElement) {
+    this.backend?.release(p.canvas);
+    p.canvas = canvas;
+    const state = this.state.get(p);
+    if (state) state.key = state.styleKey = state.image = undefined;
   }
   remove(p: Pane) {
     this.backend?.release(p.canvas);
@@ -192,7 +205,7 @@ export class Contour {
       ...Object.values(motion),
       ...Object.values(s),
     ].join(",");
-    const reused = this.image === source.image && state.key === key;
+    const reused = state.image === source.image && state.key === key;
     const result = {
       reused,
       backend: d.name,
@@ -310,6 +323,7 @@ export class Contour {
     if (css.visibility !== "visible") css.visibility = "visible";
     if (canvas.dataset.renderer !== d.name) canvas.dataset.renderer = d.name;
     state.key = key;
+    state.image = source.image;
     return result;
   }
 }

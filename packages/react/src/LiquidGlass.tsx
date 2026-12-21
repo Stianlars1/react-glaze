@@ -77,6 +77,7 @@ export const LiquidGlass = forwardRef<HTMLElement, InternalProps>(
       engine === "contour" &&
       settings.contentMode === "sharp";
     // A new key gives the engine an unused canvas after a change of backend.
+    // It arrives through update(), so the engine keeps that backend.
     const [canvasKey, setCanvasKey] = useState(0);
     const setHost = useCallback(
       (node: HTMLElement | null) => {
@@ -121,14 +122,15 @@ export const LiquidGlass = forwardRef<HTMLElement, InternalProps>(
         instance?.dispose();
         if (handle.current === instance) handle.current = null;
       };
-    }, [as, engine, usesSource, canvasKey]);
+    }, [as, engine, usesSource]);
     useEffect(() => {
       handle.current?.update(
         settings,
         { onReady, onError, onMetrics },
         source,
+        canvas.current ?? undefined,
       );
-    }, [settings, source, onReady, onError, onMetrics]);
+    }, [settings, source, onReady, onError, onMetrics, canvasKey]);
     const domProps = { ...props } as Record<string, unknown>;
     for (const key of ownKeys) delete domProps[key];
     const hostStyle: CSSProperties & { "--liquid-radius": string } = {

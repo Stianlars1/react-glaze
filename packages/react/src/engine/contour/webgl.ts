@@ -1,5 +1,6 @@
 import { shader } from "./glsl.js";
 import type { Backend } from "./device.js";
+import { drawingBufferSize, MAX_PIXELS } from "../resolution.js";
 // All WebGL panes share one scratch buffer. Each source owns a texture.
 let shared: ReturnType<typeof createContext> | undefined;
 function createContext() {
@@ -63,10 +64,20 @@ export function webgl(onLoss: (e: Error) => void): Backend {
     },
     draw(c, u, w, h) {
       if (sheet.width < w || sheet.height < h) {
-        // Only ever grow: a wide and a tall pane must not take turns resizing.
-        // boundedPixelRatio keeps each side within MAX_DIMENSION.
-        if (sheet.width < w) sheet.width = w;
-        if (sheet.height < h) sheet.height = h;
+        // Grow within a budget: a wide and a tall pane must not take turns
+        // resizing, but extreme shapes must not add up to a huge buffer.
+        // A full-width header beside a full-height sidebar at 2x fits.
+        const size = drawingBufferSize(
+          sheet.width,
+          sheet.height,
+          w,
+          h,
+          4 * MAX_PIXELS,
+        );
+        // The side that shrinks goes first, so the buffer never peaks.
+        if (size.width < sheet.width) sheet.width = size.width;
+        if (size.height !== sheet.height) sheet.height = size.height;
+        if (size.width !== sheet.width) sheet.width = size.width;
       }
       if (c.width !== w) c.width = w;
       if (c.height !== h) c.height = h;

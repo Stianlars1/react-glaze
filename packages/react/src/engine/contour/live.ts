@@ -5,6 +5,7 @@ import type {
   GlassSettings,
 } from "../../types.js";
 import { Contour, type Pane } from "./renderer.js";
+import { notifyError } from "../notify.js";
 import { SurfaceResolution } from "../resolution.js";
 
 type Source = NonNullable<GlassOptions["getBackdrop"]>;
@@ -45,7 +46,7 @@ class Live {
     for (const e of this.entries.values()) {
       e.ready = false;
       e.canvas.style.visibility = "hidden";
-      e.callbacks.onError?.(error);
+      notifyError(e.callbacks, error);
     }
   }
   private tick(now: number) {
@@ -114,7 +115,13 @@ class Live {
     this.observer.observe(e.host);
     this.wake();
   }
-  update(e: Entry, settings: GlassSettings, callbacks: GlassCallbacks) {
+  update(
+    e: Entry,
+    settings: GlassSettings,
+    callbacks: GlassCallbacks,
+    canvas?: HTMLCanvasElement,
+  ) {
+    if (canvas && canvas !== e.canvas) this.renderer.adopt(e, canvas);
     e.settings = settings;
     e.callbacks = callbacks;
     if (!settings.enabled) e.canvas.style.visibility = "hidden";
@@ -134,13 +141,13 @@ class Live {
       entries.every((e) => e.read === next) &&
       (!other || (this.renderer.ready && !other.renderer.ready))
     ) {
-      for (const e of other ? [...other.entries.values()] : []) {
-        other!.drop(e);
-        this.add(e);
-      }
+      const joining = other ? [...other.entries.values()] : [];
+      for (const e of joining) other!.drop(e);
       sources.delete(this.read);
       this.read = next;
       sources.set(next, this);
+      // One of them may already have moved on to yet another callback.
+      for (const e of joining) liveFor(e.read).add(e);
       return;
     }
     for (const e of entries)
@@ -195,10 +202,10 @@ export function mountSource(
   live.add(entry);
   let disposed = false;
   return {
-    update(next, cb, read) {
+    update(next, cb, read, canvas) {
       if (disposed) return;
       if (read) entry.read = read;
-      entry.live.update(entry, next, cb);
+      entry.live.update(entry, next, cb, canvas);
     },
     dispose() {
       if (disposed) return;

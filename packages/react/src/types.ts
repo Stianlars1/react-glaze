@@ -150,6 +150,7 @@ export interface GlassHandle {
     settings: GlassSettings,
     callbacks: GlassCallbacks,
     source?: GlassOptions["getBackdrop"],
+    canvas?: HTMLCanvasElement,
   ): void;
   dispose(): void;
 }

@@ -21,7 +21,7 @@ import { getMimeType } from "html-to-image/lib/mimes.js";
 import { resourceToDataURL } from "html-to-image/lib/dataurl.js";
 
 const SVG_PAINTED =
-  "svg, defs, symbol, marker, pattern, clipPath, mask, switch, a, g, path, circle, ellipse, rect, line, polyline, polygon, text, tspan, use, stop";
+  "svg, defs, symbol, marker, pattern, clipPath, mask, switch, a, g, path, circle, ellipse, rect, line, polyline, polygon, text, tspan, use, linearGradient, radialGradient, stop";
 // Paint that a shape does not inherit from its parent.
 const SVG_OWN = new Set(["opacity", "stop-color", "stop-opacity"]);
 
@@ -95,6 +95,7 @@ async function cloneSingleNode<T extends HTMLElement>(
       const parent =
         shape.parentElement && getComputedStyle(shape.parentElement);
       for (const name of [
+        "color",
         "opacity",
         "stroke",
         "stroke-opacity",
@@ -114,7 +115,12 @@ async function cloneSingleNode<T extends HTMLElement>(
           !SVG_OWN.has(name) &&
           !shape.hasAttribute(name) &&
           parent?.getPropertyValue(name) === value;
-        if (value && !inherited) copies[i].style.setProperty(name, value);
+        // currentColor follows the color of each <use>, so it must stay a keyword.
+        const current =
+          shape.getAttribute(name)?.toLowerCase() === "currentcolor" &&
+          value === style.color;
+        if (value && !inherited && !current)
+          copies[i].style.setProperty(name, value);
       }
     });
   }

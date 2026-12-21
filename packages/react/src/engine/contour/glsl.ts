@@ -49,7 +49,8 @@ void main(){
  float radial=pow(pow(q.x,n)+pow(q.y,n),1./n);
  float z=(radial-1.)*r.y;
  vec2 axis=pow(q,vec2(n-1.))*sign(a);
- vec2 warped=vec2(dFdx(z),dFdy(z));
+ // uv runs down while GL window rows run up, so dFdy has the opposite sign.
+ vec2 warped=vec2(dFdx(z),-dFdy(z));
  vec2 direction=mix(axis,warped,smoothstep(0.,.13,trail));
  vec2 N=direction/max(.00001,length(direction));
  float s=max(0.,1.-radial);
