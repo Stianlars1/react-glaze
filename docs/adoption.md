@@ -4,7 +4,9 @@ React Glaze is an experimental React 19 library licensed under MIT. The owner-se
 
 ## Upgrade to 0.4.3
 
-No prop changes are required. This patch guards against stale background coordinates during disclosure toggles and changes in the capture root's layout dimensions. For editor chrome, prefer native controls on a solid background. If a control actually needs glass, give it a local opaque backdrop where appropriate. Inspect rapid open and close gestures in addition to the settled state.
+No prop changes are required, but review every `pressLift` value: the same number now lifts the glass more, evenly around its center. Compare rough and frosted surfaces too, since they blur again. The [package README](../packages/react/README.md#react-glaze-043) lists all changes.
+
+For editor chrome, prefer native controls on a solid background. If a control actually needs glass, give it a local opaque backdrop where appropriate. Inspect rapid open and close gestures in addition to the settled state.
 
 Use `preset="slider-study"` to apply the studio thumb's glass to your own content and layout. From 0.4.0, replace `preset="liquid" shape="pill" shadowOpacity={0}` with the new preset. Remove any extra `rimLight` if you want the study defaults. All existing presets remain available.
 
