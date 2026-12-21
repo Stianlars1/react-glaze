@@ -1,5 +1,6 @@
 import { shader } from "./glsl.js";
 import type { Backend } from "./device.js";
+import { drawingBufferSize, MAX_PIXELS } from "../resolution.js";
 // All WebGL panes share one scratch buffer. Each source owns a texture.
 let shared: ReturnType<typeof createContext> | undefined;
 function createContext() {
@@ -51,20 +52,46 @@ export function webgl(onLoss: (e: Error) => void): Backend {
   for (const key of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T])
     gl.texParameteri(gl.TEXTURE_2D, key, gl.CLAMP_TO_EDGE);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+  let mipmapped = false;
   return {
     name: "contour-webgl2",
     upload(src) {
       gl.bindTexture(gl.TEXTURE_2D, tex);
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, src);
+      if (mipmapped)
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+      mipmapped = false;
     },
     draw(c, u, w, h) {
       if (sheet.width < w || sheet.height < h) {
-        sheet.width = w;
-        sheet.height = h;
+        // Grow within a budget: a wide and a tall pane must not take turns
+        // resizing, but extreme shapes must not add up to a huge buffer.
+        // A full-width header beside a full-height sidebar at 2x fits.
+        const size = drawingBufferSize(
+          sheet.width,
+          sheet.height,
+          w,
+          h,
+          4 * MAX_PIXELS,
+        );
+        // The side that shrinks goes first, so the buffer never peaks.
+        if (size.width < sheet.width) sheet.width = size.width;
+        if (size.height !== sheet.height) sheet.height = size.height;
+        if (size.width !== sheet.width) sheet.width = size.width;
       }
       if (c.width !== w) c.width = w;
       if (c.height !== h) c.height = h;
       gl.bindTexture(gl.TEXTURE_2D, tex);
+      // Only frosted panes read the smaller levels, once per backdrop upload.
+      if (u.material[3] > 0 && !mipmapped) {
+        gl.generateMipmap(gl.TEXTURE_2D);
+        gl.texParameteri(
+          gl.TEXTURE_2D,
+          gl.TEXTURE_MIN_FILTER,
+          gl.LINEAR_MIPMAP_LINEAR,
+        );
+        mipmapped = true;
+      }
       gl.viewport(0, 0, w, h);
       for (const key in u)
         gl.uniform4fv(
@@ -87,7 +114,8 @@ export function webgl(onLoss: (e: Error) => void): Backend {
       if (shared === context) shared = undefined;
       sheet.removeEventListener("webglcontextlost", lost);
       gl.deleteProgram(program);
-      gl.getExtension("WEBGL_lose_context")?.loseContext();
+      if (!gl.isContextLost())
+        gl.getExtension("WEBGL_lose_context")?.loseContext();
     },
   };
 }

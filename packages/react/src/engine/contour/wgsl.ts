@@ -7,9 +7,22 @@ struct Params {scope:vec4f,rect:vec4f,form:vec4f,lamp:vec4f,finish:vec4f,strip:v
 @group(0) @binding(0) var<uniform> u:Params;
 @group(0) @binding(1) var sceneTex: texture_2d<f32>;
 @group(0) @binding(2) var linearSampler: sampler;
+// Mip level for every read of the backdrop. Clear glass stays on level 0.
+var<private> lod:f32=0.;
 fn sampleAt(p:vec2f)->vec3f {
     let st=p/u.scope.xy;
-    return textureSampleLevel(sceneTex,linearSampler,u.windowUV.xy+st*u.windowUV.zw,0.).rgb;
+    return textureSampleLevel(sceneTex,linearSampler,u.windowUV.xy+st*u.windowUV.zw,lod).rgb;
+ }
+// Two rings of six over a prefiltered level. The mip hides the gaps between
+// the taps and the rings hide the texel grid of the mip.
+fn frost(p:vec2f,sigma:f32)->vec3f {
+    var sum=sampleAt(p)*.16;
+    for(var i=0;i<6;i++){
+        let angle=f32(i)*1.0471976;
+        sum+=sampleAt(p+sigma*.9*vec2f(cos(angle),sin(angle)))*.095;
+        sum+=sampleAt(p+sigma*1.8*vec2f(cos(angle+.5235988),sin(angle+.5235988)))*.045;
+    }
+    return sum;
  }
 @fragment fn fs_main(@location(0) uv:vec2f)->@location(0) vec4f {
  let p=u.scope.xy*uv;
@@ -52,17 +65,22 @@ fn sampleAt(p:vec2f)->vec3f {
  let derivY=dpdy(pos);
  if(z>1.5){return vec4f(0.);}
  let width=clamp(max(length(derivX),length(derivY))*.32,.4,2.8);
- let blur=u.material.x;
- let tap=mix(N*width,vec2f(blur,blur),smoothstep(0.,1.,blur));
+ let soft=u.material.w;
+ if(soft>0.){
+   let texels=u.windowUV.zw*vec2f(textureDimensions(sceneTex))/u.scope.xy;
+   lod=max(0.,log2(max(.0001,u.material.x*max(texels.x,texels.y))));
+ }
+ let tap=N*width;
  var col=sampleAt(pos)*.40;
  col+=.15*(sampleAt(pos+tap)+sampleAt(pos-tap)+sampleAt(pos+vec2f(-tap.y,tap.x)*2.)+sampleAt(pos-vec2f(-tap.y,tap.x)*2.));
+ if(soft>0.){col=mix(col,frost(pos,u.material.x),soft);}
  // Separate wavelengths along the refracted ray. The flat center stays registered.
  let prism=u.finish.x;
  let key=u.finish.y;
  if(curve>0.0001 && prism>0.){
    let spreadUV=shift*(.012*prism);
    let ray=vec3f(sampleAt(pos+spreadUV).r,col.g,sampleAt(pos-spreadUV).b);
-   col=mix(col,ray,.46);
+   col=mix(col,ray,.46*(1.-soft));
  }
  col=mix(col*u.tint.rgb,u.tone.rgb,u.tone.w)*u.material.y;
  let transmitted=col;

@@ -4,9 +4,22 @@ in vec2 uv;
 out vec4 color;
 uniform sampler2D sceneTex;
 uniform vec4 scope, rect, form, lamp, finish, strip, projection, windowUV, tint, tone, material, radiiA, radiiB;
+// Mip level for every read of the backdrop. Clear glass stays on level 0.
+float lod=0.;
 vec3 sampleAt(vec2 p){
     vec2 st=p/scope.xy;
-    return textureLod(sceneTex,windowUV.xy+st*windowUV.zw,0.).rgb;
+    return textureLod(sceneTex,windowUV.xy+st*windowUV.zw,lod).rgb;
+ }
+// Two rings of six over a prefiltered level. The mip hides the gaps between
+// the taps and the rings hide the texel grid of the mip.
+vec3 frost(vec2 p,float sigma){
+    vec3 sum=sampleAt(p)*.16;
+    for(int i=0;i<6;i++){
+        float angle=float(i)*1.0471976;
+        sum+=sampleAt(p+sigma*.9*vec2(cos(angle),sin(angle)))*.095;
+        sum+=sampleAt(p+sigma*1.8*vec2(cos(angle+.5235988),sin(angle+.5235988)))*.045;
+    }
+    return sum;
  }
 void main(){
  vec2 p=scope.xy*uv;
@@ -36,7 +49,8 @@ void main(){
  float radial=pow(pow(q.x,n)+pow(q.y,n),1./n);
  float z=(radial-1.)*r.y;
  vec2 axis=pow(q,vec2(n-1.))*sign(a);
- vec2 warped=vec2(dFdx(z),dFdy(z));
+ // uv runs down while GL window rows run up, so dFdy has the opposite sign.
+ vec2 warped=vec2(dFdx(z),-dFdy(z));
  vec2 direction=mix(axis,warped,smoothstep(0.,.13,trail));
  vec2 N=direction/max(.00001,length(direction));
  float s=max(0.,1.-radial);
@@ -49,17 +63,22 @@ void main(){
  vec2 derivX=dFdx(pos),derivY=dFdy(pos);
  if(z>1.5){color=vec4(0);return;}
  float width=clamp(max(length(derivX),length(derivY))*.32,.4,2.8);
- float blur=material.x;
- vec2 tap=mix(N*width,vec2(blur,blur),smoothstep(0.,1.,blur));
+ float soft=material.w;
+ if(soft>0.){
+   vec2 texels=windowUV.zw*vec2(textureSize(sceneTex,0))/scope.xy;
+   lod=max(0.,log2(max(.0001,material.x*max(texels.x,texels.y))));
+ }
+ vec2 tap=N*width;
  vec3 col=sampleAt(pos)*.40;
  col+=.15*(sampleAt(pos+tap)+sampleAt(pos-tap)+sampleAt(pos+vec2(-tap.y,tap.x)*2.)+sampleAt(pos-vec2(-tap.y,tap.x)*2.));
+ if(soft>0.)col=mix(col,frost(pos,material.x),soft);
  // Separate wavelengths along the refracted ray. The flat center stays registered.
  float prism=finish.x;
  float key=finish.y;
  if(curve>0.0001 && prism>0.){
    vec2 spreadUV=shift*(.012*prism);
    vec3 ray=vec3(sampleAt(pos+spreadUV).r,col.g,sampleAt(pos-spreadUV).b);
-   col=mix(col,ray,.46);
+   col=mix(col,ray,.46*(1.-soft));
  }
  col=mix(col*tint.rgb,tone.rgb,tone.w)*material.y;
  vec3 transmitted=col;

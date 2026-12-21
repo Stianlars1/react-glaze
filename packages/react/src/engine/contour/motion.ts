@@ -1,5 +1,10 @@
 import type { GlassSettings } from "../../types.js";
 type XY = { x: number; y: number };
+// Damping ratio and angular frequency (1/s), fitted to the thumb of UISlider
+// and UISwitch in iOS 26.5: a quick press that overshoots by about 12% and a
+// slower release that dips just below rest.
+const PRESS = [0.54, 31] as const;
+const RELEASE = [0.68, 14] as const;
 export class Motion {
   private prev?: XY & { now: number };
   private lag = { x: 0, y: 0 };
@@ -123,13 +128,21 @@ export class Motion {
     if (this.pressed || this.hold || this.lift) {
       const target = this.pressed || now < this.hold ? 1 : 0;
       const h = Math.max(0, now - this.last) / 1000,
-        rate = target ? 42 : 29,
-        decay = Math.exp(-rate * h);
+        [damping, rate] = target ? PRESS : RELEASE;
       this.last = now;
+      // The exact solution of the spring, so it does not depend on frame rate.
+      const pull = damping * rate,
+        swing = rate * Math.sqrt(1 - damping * damping);
       const delta = this.lift - target,
-        slope = this.speed + rate * delta;
-      this.lift = target + (delta + slope * h) * decay;
-      this.speed = (this.speed - rate * slope * h) * decay;
+        side = (this.speed + pull * delta) / swing;
+      const decay = Math.exp(-pull * h),
+        cos = Math.cos(swing * h),
+        sin = Math.sin(swing * h);
+      this.lift = target + decay * (delta * cos + side * sin);
+      this.speed =
+        decay *
+        ((swing * side - pull * delta) * cos -
+          (swing * delta + pull * side) * sin);
       if (Math.abs(this.lift - target) + Math.abs(this.speed) / rate < 0.0005) {
         this.lift = target;
         this.speed = this.hold = 0;

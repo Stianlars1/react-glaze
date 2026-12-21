@@ -146,6 +146,11 @@ export interface GlassCallbacks {
   onMetrics?: (metrics: GlassMetrics) => void;
 }
 export interface GlassHandle {
-  update(settings: GlassSettings, callbacks: GlassCallbacks): void;
+  update(
+    settings: GlassSettings,
+    callbacks: GlassCallbacks,
+    source?: GlassOptions["getBackdrop"],
+    canvas?: HTMLCanvasElement,
+  ): void;
   dispose(): void;
 }

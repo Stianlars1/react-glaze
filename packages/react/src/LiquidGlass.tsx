@@ -7,6 +7,7 @@ import {
   useEffect,
   useMemo,
   useRef,
+  useState,
 } from "react";
 import type { CSSProperties, HTMLAttributes, ReactNode } from "react";
 import { REFERENCE, resolveSettings } from "./presets.js";
@@ -57,13 +58,27 @@ export const LiquidGlass = forwardRef<HTMLElement, InternalProps>(
     const settings = useMemo(() => resolveSettings(props), [settingsKey]);
     const rimKey = JSON.stringify(normalizeRimLight(rimLight));
     const rimSettings = useMemo(() => normalizeRimLight(rimLight), [rimKey]);
-    const latest = useRef({
-      settings,
-      callbacks: { onReady, onError, onMetrics } as GlassCallbacks,
-    });
-    latest.current = { settings, callbacks: { onReady, onError, onMetrics } };
     const engine = settings.engine;
     const source = props.getBackdrop;
+    const latest = useRef({
+      settings,
+      source,
+      callbacks: { onReady, onError, onMetrics } as GlassCallbacks,
+    });
+    latest.current = {
+      settings,
+      source,
+      callbacks: { onReady, onError, onMetrics },
+    };
+    // Mount again when a source appears or goes, not when an inline callback
+    // changes identity. The engine follows a changed callback in update().
+    const usesSource =
+      Boolean(source) &&
+      engine === "contour" &&
+      settings.contentMode === "sharp";
+    // A new key gives the engine an unused canvas after a change of backend.
+    // It arrives through update(), so the engine keeps that backend.
+    const [canvasKey, setCanvasKey] = useState(0);
     const setHost = useCallback(
       (node: HTMLElement | null) => {
         host.current = node;
@@ -89,7 +104,10 @@ export const LiquidGlass = forwardRef<HTMLElement, InternalProps>(
             latest.current.settings,
             latest.current.callbacks,
             legacy,
-            source,
+            latest.current.source,
+            () => {
+              if (!cancelled) setCanvasKey((key) => key + 1);
+            },
           );
           handle.current = instance;
         })
@@ -104,10 +122,15 @@ export const LiquidGlass = forwardRef<HTMLElement, InternalProps>(
         instance?.dispose();
         if (handle.current === instance) handle.current = null;
       };
-    }, [as, engine, source]);
+    }, [as, engine, usesSource]);
     useEffect(() => {
-      handle.current?.update(settings, { onReady, onError, onMetrics });
-    }, [settings, onReady, onError, onMetrics]);
+      handle.current?.update(
+        settings,
+        { onReady, onError, onMetrics },
+        source,
+        canvas.current ?? undefined,
+      );
+    }, [settings, source, onReady, onError, onMetrics, canvasKey]);
     const domProps = { ...props } as Record<string, unknown>;
     for (const key of ownKeys) delete domProps[key];
     const hostStyle: CSSProperties & { "--liquid-radius": string } = {
@@ -134,7 +157,7 @@ export const LiquidGlass = forwardRef<HTMLElement, InternalProps>(
         "data-liquid-enabled": String(settings.enabled),
       },
       createElement("canvas", {
-        key: engine,
+        key: `${engine}-${canvasKey}`,
         ref: canvas,
         "data-liquid-layer": "",
         "aria-hidden": true,

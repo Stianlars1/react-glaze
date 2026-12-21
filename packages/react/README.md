@@ -16,9 +16,23 @@ Start with the three ready-made components, or compose your own interactions wit
 
 Licensed under [MIT](LICENSE). This is an experimental library for React 19 and Next.js. Desktop Chrome, Firefox and Safari are the targets; iPhone Safari is experimental. The optical lens, physical material values and studio lighting derive from the pinned Drawn To reference. See [third-party notices](THIRD-PARTY-NOTICES.md).
 
-## React Glaze 0.4.2
+## React Glaze 0.4.3
 
-Automatic capture now retains the last valid frame while a resized background or a toggled disclosure is recaptured. This prevents text from another section appearing inside the glass during reflow. No configuration change is needed. Use a bounded, opaque parent for each independent scene.
+**Check your `pressLift` values.** The glass now grows evenly around its center, with the spring of the iOS 26 slider and switch. The same value lifts more than before: 0.25 grew the glass by 4 to 6% and now grows it by 14%. Use about 0.14 for an ordinary button and 1 for a slider thumb.
+
+**Rough glass looks softer.** `roughness` and `preset="frosted"` give an even blur again in Contour, without double images. `preset="reference"` has the blur it had in 0.3.1. Clear glass looks the same.
+
+Fixes that need no change in your code:
+
+- The glass returns after the browser loses its GPU device. Repeated failures are retried up to eight times, with growing pauses.
+- An inline `getBackdrop` callback no longer creates a new GPU device on every render. A stable callback is still the better choice.
+- With WebGL2 and `jelly`, the edge light no longer jumps between the top and bottom edge.
+- SVG shapes colored by a stylesheet or by `currentColor` keep their color inside the glass.
+- An `onError` callback that throws no longer stops other surfaces from recovering.
+
+### Backdrop during layout changes (0.4.2)
+
+Automatic capture retains the last valid frame while a resized background or a toggled disclosure is recaptured. This prevents text from another section appearing inside the glass during reflow. Use a bounded, opaque parent for each independent scene.
 
 ### Slider Study preset (0.4.1)
 
@@ -42,7 +56,7 @@ The preset starts from `liquid` with `shape="pill"` and `shadowOpacity={0}`. It 
 | Clear pill without a layer shadow | `preset="slider-study"` |
 | Stronger color separation | `preset="prism"` |
 | Secondary controls or a softened panel | `preset="quiet"` or `preset="frosted"` |
-| Interactive native button | `as="button" shape="pill" pressLift={0.25}` |
+| Interactive native button | `as="button" shape="pill" pressLift={0.14}` |
 | Moving lens | `jelly={0.2}` plus your own pointer or layout movement |
 | Original physical lens | `preset="optical-type"` or `preset="optical-flow"` |
 
@@ -90,7 +104,7 @@ The default capture source is the nearest ancestor with an opaque background col
   type="button"
   preset="liquid"
   shape="pill"
-  pressLift={0.25}
+  pressLift={0.14}
   edgeLight={1.1}
   style={{ padding: "12px 24px" }}
   onClick={save}
@@ -100,7 +114,7 @@ The default capture source is the nearest ancestor with an opaque background col
 ```
 
 - `engine` selects `contour` or `physical`. The following motion and light controls target Contour.
-- `pressLift` and `jelly` both default to 0 and accept 0 to 1. A value of 0.25 means 25% in the local lab. Lift responds to presses on a native button host only. It adjusts the painted glass. The DOM hit area stays in place. Jelly deforms a moving edge with a smooth return. You provide the actual drag behavior. Leave both at zero for static panels. Reduced motion suppresses these two effects.
+- `pressLift` and `jelly` both default to 0 and accept 0 to 1. Lift responds to presses on a native button host only. The painted glass grows around its center with the spring of the iOS 26 slider and switch. At 1 it settles 55% larger, as their thumbs do. Use about 0.14 for an ordinary button. Before 0.4.3 the same value grew the glass much less, so lower an existing value. The DOM hit area stays in place. Jelly deforms a moving edge with a smooth return. You provide the actual drag behavior. Leave both at zero for static panels. Reduced motion suppresses these two effects.
 - `edgeLight` controls the luminous side and spectral highlight from 0 to 2, default 1. `dispersion` separates color channels. Try 0.005 to 0.02. Keep the optional pointer-driven `rimLight` subtle when combining them.
 - `onMetrics` reports `contour-webgpu`, `contour-webgl2` or the compatibility identifier `three-webgl2`. A submitted frame is not a measured display refresh.
 

@@ -1,6 +1,6 @@
 # React Glaze
 
-> react-glaze is the MIT-licensed React 19 package for liquid glass in React and Next.js. Version 0.4.2 fixes stale backdrop sampling during resizing and disclosure toggles. The slider-study preset is available since 0.4.1. Use the public ESM entrypoint and native elements.
+> react-glaze is the MIT-licensed React 19 package for liquid glass in React and Next.js. Version 0.4.3 restores the blur of rough glass, recovers after a lost GPU and makes pressLift grow around the center. The same pressLift value lifts more than in 0.4.2: use about 0.14 on a button and 1 on a slider thumb. The slider-study preset is available since 0.4.1. Use the public ESM entrypoint and native elements.
 
 ## Canonical sources
 
@@ -23,7 +23,7 @@ import { LiquidGlass } from 'react-glaze'
 export function Save({ onSave }: { onSave: () => void }) {
   return (
     <LiquidGlass as="button" type="button" shape="pill" preset="liquid"
-      pressLift={0.25} onClick={onSave} style={{ padding: '12px 24px' }}>
+      pressLift={0.14} onClick={onSave} style={{ padding: '12px 24px' }}>
       Save
     </LiquidGlass>
   )
@@ -37,7 +37,7 @@ export function Save({ onSave }: { onSave: () => void }) {
 - Use preset="slider-study" for a clear pill with responsive light and no layer shadow. It preserves your content and dimensions. The track, its shadow and drag behavior belong to the studio example.
 - Start with preset="liquid" for responsive edges, "prism" for stronger separation, "quiet" for restrained controls or "frosted" for softer backgrounds. Use preset="reference" to retain the former default. "optical-type" and "optical-flow" preserve the earlier optical lens.
 - LiquidGlass defaults to engine="contour" with WebGPU and a WebGL2 fallback. engine="physical" selects the classic path. Match the old material explicitly when needed. Keep contentMode="sharp" for text and controls.
-- jelly and pressLift range from 0 to 1 and start at 0. Try jelly={0.2} on a translated lens. It does not implement dragging. Try pressLift={0.25} on a native button. Do not apply lift to links or panels. edgeLight ranges from 0 to 2. dispersion starts at 0.005 on liquid. rimLight is a separate decorative option.
+- jelly and pressLift range from 0 to 1 and start at 0. Try jelly={0.2} on a translated lens. It does not implement dragging. Try pressLift={0.14} on a native button, or 1 on a slider thumb. Do not apply lift to links or panels. edgeLight ranges from 0 to 2. dispersion starts at 0.005 on liquid. rimLight is a separate decorative option.
 - Use a bounded, opaque parent with real content behind the glass. Automatic capture is asynchronous. Exclude overlays with data-liquid-overlay. A moving image and a moving lens have different costs.
 - For a controlled dynamic canvas use a stable getBackdrop callback on sharp Contour surfaces. Return { image, bounds, revision } or null. Supply an origin-clean HTMLCanvasElement or decoded HTMLImageElement and its painted viewport rectangle in CSS pixels. Increment revision on pixel changes. Moving the rectangle does not require a texture upload. The callback runs on visible animation frames. Share it across lenses on the same plane.
 - Preserve readable fallback styles. Test disabled, focus, keyboard, reduced motion, loading, errors and rapid transitions on a real browser. Check that the image inside the lens stays aligned. Callback rate alone cannot prove correct glass. Never assume arbitrary cross-origin pixels, video, masks, perspective, iframes or closed shadow trees are captured correctly.
