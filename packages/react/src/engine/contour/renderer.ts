@@ -15,7 +15,10 @@ export interface Pane {
 }
 // A lost GPU is acquired again, but not forever when it keeps failing.
 const MAX_LOSSES = 8;
-const LOSS_WINDOW = 60_000;
+// A backend that lived this long was healthy: its loss counts as the first.
+// Well above the two seconds Windows waits before it resets a hung GPU, or a
+// first draw that hangs would be retried without end.
+const HEALTHY = 5_000;
 const MAX_DELAY = 30_000;
 function color(hex: string) {
   return [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
@@ -37,31 +40,31 @@ export class Contour {
     private fail: (error: Error) => void,
   ) {}
   private losses = 0;
-  private lastLoss = -Infinity;
+  private since = 0;
   private retry?: ReturnType<typeof setTimeout>;
   // Hide the panes through fail(), then let the next draw acquire a new
   // backend. Every pane repaints because its key is gone.
   private lost(error: Error) {
     if (this.disposed) return;
-    const now = performance.now();
-    this.losses = now - this.lastLoss < LOSS_WINDOW ? this.losses + 1 : 1;
-    this.lastLoss = now;
     const old = this.backend;
+    const healthy = old && performance.now() - this.since >= HEALTHY;
+    this.losses = healthy ? 1 : this.losses + 1;
     this.backend = undefined;
     this.image = undefined;
     this.revision = -1;
     for (const state of this.state.values()) state.key = undefined;
     old?.dispose();
-    this.fail(error);
-    if (this.losses > MAX_LOSSES) return;
     clearTimeout(this.retry);
-    this.retry = setTimeout(
-      () => {
-        this.loading = false;
-        this.wake();
-      },
-      this.losses < 2 ? 0 : Math.min(MAX_DELAY, 500 * 2 ** (this.losses - 2)),
-    );
+    if (this.losses <= MAX_LOSSES)
+      this.retry = setTimeout(
+        () => {
+          this.loading = false;
+          this.wake();
+        },
+        this.losses < 2 ? 0 : Math.min(MAX_DELAY, 500 * 2 ** (this.losses - 2)),
+      );
+    // Last, because an onError that throws must not cancel the retry.
+    this.fail(error);
   }
   /** True once a backend can draw. */
   get ready() {
@@ -86,6 +89,7 @@ export class Contour {
           return;
         }
         this.backend = d;
+        this.since = performance.now();
         this.wake();
       })
       .catch((e) => {

@@ -204,6 +204,62 @@ test("a GPU that never comes back is retried a limited number of times", async (
   assert.equal(reads, settled, "the callback is not polled without a backend");
 });
 
+test("losses with a healthy period between them do not add up", async (t) => {
+  const env = install(t), { gpu, run } = env;
+  const real = performance.now.bind(performance);
+  let skew = 0;
+  t.mock.method(performance, "now", () => real() + skew);
+  const view = await mount(env);
+  await run(4);
+  for (let i = 1; i <= 10; i++) {
+    skew += 6_000;
+    gpu.devices.at(-1).lose();
+    await run(6);
+    assert.equal(gpu.devices.length, i + 1, `recovers at once after loss ${i}`);
+    assert.equal(view.canvas.style.visibility, "visible");
+  }
+});
+
+test("a device that is lost again right away is not replaced at once", async (t) => {
+  const env = install(t), { gpu, run } = env;
+  await mount(env);
+  await run(4);
+  gpu.devices[0].lose();
+  await run(6);
+  assert.equal(gpu.devices.length, 2);
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  gpu.devices[1].lose();
+  await run(3);
+  t.mock.timers.tick(499);
+  await run(3);
+  assert.equal(gpu.devices.length, 2);
+  t.mock.timers.tick(1);
+  await run(3);
+  assert.equal(gpu.devices.length, 3);
+});
+
+test("an onError that throws does not stop the recovery", async (t) => {
+  const env = install(t), { gpu, run } = env;
+  const view = await mount(env);
+  await run(4);
+  view.callbacks.onError = () => {
+    throw new Error("from the app");
+  };
+  const uncaught = [];
+  const listeners = process.listeners("unhandledRejection");
+  process.removeAllListeners("unhandledRejection");
+  process.on("unhandledRejection", (e) => uncaught.push(e.message));
+  env.cleanups.push(() => {
+    process.removeAllListeners("unhandledRejection");
+    listeners.forEach((l) => process.on("unhandledRejection", l));
+  });
+  gpu.devices[0].lose();
+  await run(6);
+  assert.deepEqual(uncaught, ["from the app"]);
+  assert.equal(gpu.devices.length, 2);
+  assert.equal(view.canvas.style.visibility, "visible");
+});
+
 test("a pane mounted together with a new inline callback joins the running group", async (t) => {
   const env = install(t), { gpu, run } = env;
   const a = await mount(env);
