@@ -22,7 +22,7 @@ The automatic backdrop now waits for a matching snapshot after a disclosure togg
 
 `<LiquidGlass preset="slider-study">Preview</LiquidGlass>` uses the clear pill from the [slider study](https://react-glaze.app/components?component=glass&study=slider). Your content and CSS set the size. The editor keeps the selected example and dimensions when you apply it.
 
-`LiquidGlass` now defaults to Contour with WebGPU and a WebGL2 fallback. Use `preset="reference"` for the previous material. Existing morph components retain their physical renderer. Try `pressLift={0.25}` on a native glass button or `jelly={0.2}` on a draggable surface. Both default to zero.
+`LiquidGlass` now defaults to Contour with WebGPU and a WebGL2 fallback. Use `preset="reference"` for the previous material. Existing morph components retain their physical renderer. Try `pressLift={0.14}` on a native glass button or `jelly={0.2}` on a draggable surface. Both default to zero.
 
 [Studio](https://react-glaze.app/components) · [Compare a slider](https://react-glaze.app/components?component=glass&study=slider) · [Agent instructions](https://react-glaze.app/llms.txt) · [Upgrade guide](docs/adoption.md)
 
@@ -42,7 +42,7 @@ export function SaveButton() {
     <LiquidGlass
       as="button"
       preset="liquid"
-      pressLift={0.25}
+      pressLift={0.14}
       shape="pill"
       rimLight={{ onLeave: 'hold' }}
       style={{ padding: '12px 24px' }}

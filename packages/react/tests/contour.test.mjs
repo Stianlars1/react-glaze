@@ -315,6 +315,46 @@ test("WebGL2 turns the rim the same way as WebGPU while jelly drags it", async (
   assert.match(wgsl, /vec2f\(dpdx\(z\),dpdy\(z\)\)/);
 });
 
+test("press lift follows the thumb of UISlider in iOS 26", async (t) => {
+  // Measured on iOS 26.5: 37x24 grows to 57.35x37.2 around a fixed center.
+  const env = install(t), { gpu, run } = env;
+  let clock = 1000, sent;
+  t.mock.method(performance, "now", () => clock);
+  gpu.onDevice = (d) => (d.queue.writeBuffer = (_b, _o, values) => (sent = values));
+  const p = pane();
+  p.host = Object.assign(new EventTarget(), p.host, { tagName: "BUTTON", matches: () => false });
+  const { mountSource } = await import("../dist/engine/contour/live.js");
+  const { resolveSettings } = await import("../dist/presets.js");
+  const handle = mountSource(p.host, p.canvas, resolveSettings({ preset: "liquid", pressLift: 1 }), {}, backdrop);
+  env.cleanups.push(() => handle.dispose());
+  const pointer = (target, type) =>
+    target.dispatchEvent(Object.assign(new Event(type), { isPrimary: true, button: 0, pointerId: 1 }));
+  const record = async (frames) => {
+    const scales = [];
+    while (frames--) {
+      clock += 10;
+      await run(1);
+      const [width, height, , , x, y, w, h] = sent;
+      assert.ok(Math.abs(w / h - 2) < 1e-3, "both sides grow alike");
+      assert.ok(Math.abs(y + h / 2 - height / 2) < 0.01, "the center stays put");
+      assert.ok(x >= 0 && y >= 0 && x + w <= width, "nothing is cut off");
+      scales.push(h / 100);
+    }
+    return scales;
+  };
+  await run(4);
+  pointer(p.host, "pointerdown");
+  const press = await record(50);
+  const top = Math.max(...press), at = press.indexOf(top) * 10;
+  assert.ok(Math.abs(top - 1.615) < 0.02, `peak ${top}`);
+  assert.ok(at >= 90 && at <= 140, `peak after ${at} ms`);
+  assert.ok(Math.abs(press.at(-1) - 1.55) < 0.002);
+  pointer(window, "pointerup");
+  const release = await record(120);
+  assert.ok(Math.abs(Math.min(...release) - 0.975) < 0.01, `low ${Math.min(...release)}`);
+  assert.equal(release.at(-1), 1);
+});
+
 test("a pane mounted together with a new inline callback joins the running group", async (t) => {
   const env = install(t), { gpu, run } = env;
   const a = await mount(env);

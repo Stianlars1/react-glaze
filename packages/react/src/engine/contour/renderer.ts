@@ -20,6 +20,8 @@ const MAX_LOSSES = 8;
 // first draw that hangs would be retried without end.
 const HEALTHY = 5_000;
 const MAX_DELAY = 30_000;
+// How much a full press lift grows the glass, as the thumb of UISlider does.
+const LIFT = 0.55;
 function color(hex: string) {
   return [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
 }
@@ -172,8 +174,8 @@ export class Contour {
     const motion = state.motion.sample(x + r.width / 2, y + r.height / 2, now);
     const lift = motion.lift;
     const press = host.tagName === "BUTTON" ? s.pressLift : 0;
-    const padX = Math.ceil(lw * (s.jelly * 0.35 + press * 0.1));
-    const padY = Math.ceil(lh * (s.jelly * 0.35 + press * 0.3));
+    const padX = Math.ceil(lw * (s.jelly * 0.35 + press * 0.32));
+    const padY = Math.ceil(lh * (s.jelly * 0.35 + press * 0.32));
     const cw = lw + padX * 2,
       ch = lh + padY * 2;
     const ratio = p.resolution.ratio(
@@ -223,12 +225,13 @@ export class Contour {
       this.image = source.image;
       this.revision = source.revision;
     }
-    const sx = motion.scale * (1 + 0.15 * lift),
-      sy = (1 + 0.23 * lift) / motion.scale;
+    // Both sides grow alike around the center.
+    const sx = motion.scale * (1 + LIFT * lift),
+      sy = (1 + LIFT * lift) / motion.scale;
     const boxW = lw * sx,
       boxH = lh * sy;
     const dx = -lw * motion.tx * 0.025,
-      dy = -lh * motion.ty * 0.025 - lift * 0.105 * boxH;
+      dy = -lh * motion.ty * 0.025;
     const px = cw / 2 + dx - boxW / 2,
       py = ch / 2 + dy - boxH / 2;
     const radiiPx = radii.map(([a, c]) => [a * sx * ratio, c * sy * ratio]);

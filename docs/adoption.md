@@ -10,7 +10,7 @@ Use `preset="slider-study"` to apply the studio thumb's glass to your own conten
 
 1. Check the installed React version and inventory every direct import, wrapper, shared preset and generated snippet. Update `react-glaze` and the existing lockfile using the project's package manager.
 2. A plain `LiquidGlass` now uses Contour. Compare each old surface against the new default. Keep `preset="reference"` for old default fidelity or explicitly select `engine="physical"` with your existing material. The optical presets and morphing components still use the classic path.
-3. Start with both motion options at zero. Try `pressLift={0.25}` on `as="button"` and `jelly={0.2}` on translated controls. Do not give decorative surfaces button roles just to enable an effect. Preserve link destinations, focus, accessible names and keyboard support.
+3. Start with both motion options at zero. Try `pressLift={0.14}` on `as="button"`, or 1 on a slider thumb (values from before 0.4.3 now lift much more), and `jelly={0.2}` on translated controls. Do not give decorative surfaces button roles just to enable an effect. Preserve link destinations, focus, accessible names and keyboard support.
 4. Inspect the real source under the lens while moving it and while moving the background. Use a stable `getBackdrop` callback for a known image or canvas plane that needs live sampling. See the [source example](../packages/react/README.md#optional-live-background).
 5. Test real interactions in Safari and Chromium, including rapid scene changes, resize, reduced motion and the no-GPU fallback. Review changes with a before/after capture, remaining constraints and the actual production bundle size.
 
