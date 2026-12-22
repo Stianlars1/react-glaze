@@ -105,6 +105,7 @@ export default async function GuidesPage() {
           </div>
           <nav aria-label="React Glaze">
             <Link href="/components">Studio</Link>
+            <Link href="/compare">Compare</Link>
             <a href="https://github.com/Stianlars1/react-glaze">GitHub</a>
           </nav>
         </header>

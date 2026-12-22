@@ -14,6 +14,7 @@
   align-items: center;
 }
 .components-header {
+  gap: var(--space-3);
   height: calc(var(--space-8) + var(--space-5));
   justify-content: space-between;
   border-bottom: var(--border-width) solid hsl(var(--border) / 0.64);
@@ -212,11 +213,18 @@
   }
 }
 @media (max-width: 26rem) {
-  .components-header nav a:last-child {
+  /* The footer has a link to the source as well. */
+  .components-header nav a[href^="https:"] {
     display: none;
   }
   .components-tabs button {
     white-space: normal;
+  }
+}
+/* The icon keeps its label, "React Glaze home". */
+@media (max-width: 22rem) {
+  .components-header .landing-brand span {
+    display: none;
   }
 }
 .components-editor {

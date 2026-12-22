@@ -39,6 +39,7 @@ export default function ComponentsPage() {
         </div>
         <nav aria-label="React Glaze">
           <Link href="/guides">Guides</Link>
+          <Link href="/compare">Compare</Link>
           <a href="https://github.com/Stianlars1/react-glaze">GitHub</a>
           <a href="https://www.npmjs.com/package/react-glaze">npm</a>
         </nav>

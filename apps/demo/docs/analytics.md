@@ -9,7 +9,7 @@ Vercel Web Analytics measures the public demo's traffic and a small set of adopt
 | Page view | Vercel's standard route and traffic dimensions | Initial load and client navigation |
 | `install_command_copied` | None | Successful clipboard write on the landing page |
 | `playground_code_copied` | `format`: `jsx` or `json` | Successful clipboard write, including the legacy fallback |
-| `guide_copied` | `format`: `line`, `look` or `agent` | Successful clipboard write from a copy button under an example on `/guides`. The code blocks are not tracked |
+| `guide_copied` | `format`: `line`, `look`, `agent`, `link` or `jsx` | Successful clipboard write from a copy button under an example on `/guides`, or of the link or the code on `/compare`. The code blocks are not tracked |
 | `resource_link_clicked` | `destination`: `github`, `documentation` or `npm` | Activation of the corresponding landing-page link |
 
 Copying is an indication of interest, not proof of installation. No glass-setting changes, rendered frames, uploaded images or copied code contents are tracked. The npm package has no analytics dependency or telemetry.
@@ -18,9 +18,9 @@ Copying is an indication of interest, not proof of installation. No glass-settin
 
 The shared layout mounts one Next.js analytics component. Both the component and custom events are enabled only when `NEXT_PUBLIC_VERCEL_ENV` is `production`, supplied by Vercel at build time. Local development and preview deployments do not collect data.
 
-The `beforeSend` callback removes every `config` query parameter and URL fragments from pageviews and custom events. Other parameters are retained so campaign context is not discarded. Custom properties are limited to the values in the table.
+The `beforeSend` callback removes every `config` query parameter and URL fragments from pageviews and custom events. It drops every event from `/compare/pane`, the page inside the two frames on `/compare`. Other parameters are retained so campaign context is not discarded. Custom properties are limited to the values in the table.
 
-The Next.js routes `/`, `/components`, `/guides` and `/playground` are covered. Standalone legacy HTML research/quality fixtures do not use the shared layout.
+The Next.js routes `/`, `/components`, `/guides`, `/compare` and `/playground` are covered. Standalone legacy HTML research/quality fixtures do not use the shared layout.
 
 ## Dashboard and verification
 

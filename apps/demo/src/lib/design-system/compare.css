@@ -1,0 +1,279 @@
+/* /compare. The words, buttons and choices come from guides.css. */
+.compare-frames,
+.compare-sides,
+.compare-code {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3) var(--space-4);
+}
+/* Stays on screen, so both glasses are visible while you move a slider. */
+.compare-frames {
+  --compare-height: clamp(220px, 42svh, 420px);
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding-block: var(--space-3);
+  background: hsl(var(--background));
+}
+html:has(.compare-frames) {
+  scroll-padding-top: calc(clamp(220px, 42svh, 420px) + var(--space-6));
+}
+@media (max-height: 32rem) {
+  .compare-frames {
+    position: static;
+  }
+  html:has(.compare-frames) {
+    scroll-padding-top: 0;
+  }
+}
+.compare-frame {
+  position: relative;
+}
+.compare-frame iframe {
+  display: block;
+  width: 100%;
+  height: var(--compare-height);
+  border: 0;
+  border-radius: var(--radius-lg);
+}
+.compare-frame > span {
+  position: absolute;
+  top: var(--space-3);
+  left: var(--space-3);
+  min-width: 28px;
+  border-radius: var(--radius-full);
+  background: hsl(var(--foreground));
+  color: hsl(var(--background));
+  font-size: 0.85rem;
+  line-height: 28px;
+  text-align: center;
+  pointer-events: none;
+}
+.compare-loading {
+  min-height: 60svh;
+}
+.compare-sides {
+  margin-top: var(--space-4);
+}
+.compare-side {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  /* A and B share their rows, so equal things stay beside each other: the
+   * choices, the description, four numbers, the status and the button. */
+  grid-template-rows: subgrid;
+  grid-row: span 8;
+  gap: var(--space-3);
+}
+.compare-side > :not(label) {
+  grid-column: 1 / -1;
+}
+.compare-side > label {
+  display: grid;
+  gap: var(--space-2);
+  font-size: 0.8rem;
+  color: hsl(var(--muted-foreground));
+}
+.compare-side select {
+  width: 100%;
+  min-height: 44px;
+  padding-inline: var(--space-3) var(--space-6);
+  border: var(--border-width) solid hsl(var(--input));
+  border-radius: var(--radius-md);
+  /* The two gradients draw the arrow in the color of the text. */
+  appearance: none;
+  background:
+    linear-gradient(45deg, transparent 50%, currentColor 50%) right 17px center / 6px 6px,
+    linear-gradient(-45deg, transparent 50%, currentColor 50%) right 11px center / 6px 6px,
+    hsl(var(--background));
+  background-repeat: no-repeat;
+  color: hsl(var(--foreground));
+  text-overflow: ellipsis;
+  /* Smaller text makes iPhone Safari zoom in. */
+  font-size: 1rem;
+}
+.compare-use,
+.compare-status {
+  font-size: 0.85rem;
+  color: hsl(var(--muted-foreground));
+}
+.compare-side dl {
+  display: grid;
+  grid-template-rows: subgrid;
+  grid-row: span 4;
+  row-gap: 0;
+  margin: 0;
+  font-size: 0.85rem;
+}
+.compare-side dl > div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 var(--space-3);
+  padding-block: var(--space-2);
+  border-top: var(--border-width) solid hsl(var(--border));
+}
+.compare-side dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+/* Room for two lines, so nothing below moves when the GPU goes and returns. */
+.compare-status {
+  min-height: 3em;
+}
+.compare-side > button {
+  justify-self: start;
+}
+.compare-side > button[aria-disabled="true"] {
+  opacity: 0.5;
+  cursor: default;
+}
+.compare-toolbar {
+  margin-top: var(--space-6);
+}
+.compare-reduced {
+  display: none;
+  margin-top: var(--space-4);
+}
+@media (prefers-reduced-motion: reduce) {
+  .compare-reduced {
+    display: block;
+  }
+}
+.compare-props {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+  gap: var(--space-4) var(--space-6);
+  margin-top: var(--space-5);
+}
+.compare-props label {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  font-size: 0.85rem;
+}
+.compare-props span {
+  font-variant-numeric: tabular-nums;
+}
+.compare-props p {
+  font-size: 0.8rem;
+  color: hsl(var(--muted-foreground));
+}
+.compare-props input {
+  display: block;
+  width: 100%;
+  height: 44px;
+  margin: 0;
+  accent-color: hsl(var(--foreground));
+  cursor: pointer;
+}
+.compare-props input[type="color"] {
+  width: 56px;
+  margin-block: var(--space-2);
+  padding: 4px;
+  border: var(--border-width) solid hsl(var(--input));
+  border-radius: var(--radius-md);
+  background: transparent;
+}
+.compare-side select:focus-visible,
+.compare-props input:focus-visible,
+.compare-code pre:focus-visible {
+  outline: 2px solid hsl(var(--ring));
+  outline-offset: 2px;
+}
+.compare-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-5);
+}
+.compare-code {
+  margin-top: var(--space-5);
+}
+.compare-code pre {
+  overflow-x: auto;
+  margin-bottom: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border: var(--border-width) solid hsl(var(--border));
+  border-radius: var(--radius-md);
+  background: hsl(var(--card));
+  font-size: 0.8rem;
+}
+@media (max-width: 48rem) {
+  .compare-frames {
+    gap: var(--space-2);
+  }
+  .compare-side,
+  .compare-code {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .compare-side {
+    grid-row: span 9;
+  }
+  .compare-side select {
+    padding-inline: var(--space-2) var(--space-5);
+    background-position:
+      right 13px center,
+      right 7px center,
+      0 0;
+  }
+}
+
+/* One side, inside its frame. */
+.compare-scene {
+  position: relative;
+  height: 100svh;
+  overflow: hidden;
+  background: #fff;
+}
+.compare-scene > img {
+  object-fit: cover;
+}
+.compare-scene[data-backdrop="contrast"] {
+  background: repeating-linear-gradient(90deg, #000 0 40px, #fff 40px 80px) #fff;
+}
+.compare-text {
+  /* The first line starts below the letter of the side. */
+  padding: var(--space-7) var(--space-3) 0;
+  color: #111;
+  font: 500 1rem/1.5 "Helvetica Neue", Arial, sans-serif;
+  white-space: nowrap;
+}
+.compare-glass {
+  --width: min(72vw, 280px);
+  --height: 88px;
+  position: absolute;
+  top: calc(50% - var(--height) / 2 + var(--y) * (50% - var(--height) / 2 - 8px));
+  left: calc(50% - var(--width) / 2 + var(--x) * (50% - var(--width) / 2 - 8px));
+  width: var(--width);
+  height: var(--height);
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  font: 600 min(1.1rem, 10.5vw) / 1.2 system-ui, sans-serif;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.compare-glass:active {
+  cursor: grabbing;
+}
+/* A white and a blue ring, so one of them shows on any picture. */
+.compare-glass:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 3px;
+  box-shadow: 0 0 0 9px #0a5bd3;
+}
+@media (forced-colors: active) {
+  .compare-side select {
+    appearance: auto;
+    background: Field;
+    color: FieldText;
+  }
+  .compare-glass {
+    border: 2px solid ButtonText;
+  }
+  .compare-glass > canvas {
+    display: none !important;
+  }
+}
