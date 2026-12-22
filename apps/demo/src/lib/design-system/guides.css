@@ -253,6 +253,10 @@
   opacity: 0;
   cursor: inherit;
 }
+.guides-choice:disabled label {
+  opacity: 0.5;
+  cursor: default;
+}
 .guides-swatch {
   width: 16px;
   height: 16px;

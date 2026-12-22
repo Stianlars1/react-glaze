@@ -137,6 +137,12 @@ function checkLook(name, { glass, colors }, minimum) {
   for (const part of ["--focus", "--accent", "--rail"]) at(colors[part], colors["--card"], 3, part);
 }
 
+test("the contrast formula gives the known WCAG values", () => {
+  assert.equal(contrastOf("#000000", "#ffffff"), 21);
+  assert.ok(Math.abs(contrastOf("#767676", "#ffffff") - 4.54) < 0.01);
+  assert.ok(Math.abs(contrastOf("#ff0000", "#ffffff") - 4) < 0.01);
+});
+
 test("every look keeps its contrast over black and white", () => {
   for (const [name, look] of Object.entries(LOOKS)) checkLook(name, look, 4.5);
 });

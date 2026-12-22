@@ -37,7 +37,7 @@ The recipes use CSS modules, which work without setup in Next.js and Vite. In Ne
 - The edge of the glass has bright reflections that no color controls. Keep text at least 10 pixels away from it.
 - To follow a light and dark theme, choose the look in your own code: look={dark ? LOOKS.midnight : LOOKS.daylight}. The glass does not read prefers-color-scheme. Every recipe is daylight until you pass a look.
 - enabled: false in glass turns the glass off in every control that has the look. Use it to test the fallback, or for a setting in your app.
-- The solid colors come from one brand color through the npm package tintful. To make looks from your own color, enter it on https://react-glaze.app/guides, or run brandLooks from the file brand-looks.ts below in a build script. Choose AA (4.5:1) or AAA (7:1).
+- The solid colors come from one brand color through the npm package tintful. To make looks from your own color, enter it on https://react-glaze.app/guides, or run brandLooks from the file brand-looks.ts in https://react-glaze.app/llms-full.txt in a build script. Choose AA (4.5:1) or AAA (7:1).
 
 | Look | Use |
 | --- | --- |
@@ -184,7 +184,18 @@ export type LookName = keyof typeof LOOKS;
 
 ### Looks from your own brand color
 
-Install tintful as a dev dependency. brandLooks("#7c3aed", "AA") returns light, dark, tinted, pale and clear. Run it in a build script and save the result, since the palette engine is large.
+Install tintful as a dev dependency. brandLooks("#7c3aed", "AA") returns light, dark, tinted, pale and clear. Run it in a build script and save the result, since the palette engine is large. It needs Node 22.20 or later. If your folder is not called recipes, change the import of looks.ts. Save this as make-looks.ts beside brand-looks.ts and run node src/recipes/make-looks.ts. It does not work when package.json has "type": "commonjs".
+
+```ts
+import { writeFileSync } from "node:fs";
+import { brandLooks } from "./brand-looks.ts";
+
+const looks = JSON.stringify(brandLooks("#7c3aed", "AA"), null, 2);
+writeFileSync(
+  "src/recipes/brand.ts",
+  `import type { Look } from "./looks";\n\nexport const BRAND = ${looks} satisfies Record<string, Look>;\n`,
+);
+```
 
 src/guides/brand-looks.ts
 
@@ -1275,6 +1286,9 @@ src/recipes/GlassNavbar.module.css
   .item[aria-current] {
     outline: 2px solid;
     outline-offset: -4px;
+  }
+  .item[aria-current]:focus-visible {
+    outline-width: 5px;
   }
 }
 ```

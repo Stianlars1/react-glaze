@@ -31,7 +31,7 @@ interface LookState extends ChosenLook {
   choice: Choice;
   choose: (choice: Choice) => void;
   brand: BrandLooks | null;
-  setBrand: (looks: BrandLooks | null) => void;
+  setBrand: (looks: BrandLooks) => void;
 }
 const LookContext = createContext<LookState | null>(null);
 
@@ -111,22 +111,27 @@ export function LookPicker() {
 }
 
 const HEX = /^#[\da-f]{6}$/i;
+const MESSAGES = {
+  idle: "One color gives five looks.",
+  made: "Five looks are made from your color.",
+  unread: "Use a color without transparency, such as #7c3aed.",
+  offline: "The palette did not load. Change the color to try again.",
+};
 
 /** Makes five looks from one color. The palette engine loads on first use. */
 export function BrandColor() {
   const { choice, choose, setBrand } = useLook();
   const [color, setColor] = useState("");
   const [contrast, setContrast] = useState<Contrast>("AA");
-  const [failed, setFailed] = useState(false);
+  const [status, setStatus] = useState<keyof typeof MESSAGES>("idle");
   const worker = useRef<Worker>(null);
   const wanted = useRef("");
   const group = useId();
 
-  const receive = useRef<(looks: BrandLooks | null) => void>(undefined);
+  const receive = useRef<(looks: BrandLooks) => void>(undefined);
   useEffect(() => {
     receive.current = (looks) => {
-      setFailed(!looks);
-      if (!looks) return;
+      setStatus("made");
       setBrand(looks);
       if (!isBrand(choice)) choose("brandTinted");
     };
@@ -143,13 +148,20 @@ export function BrandColor() {
         );
         worker.current.onmessage = ({ data }) => {
           // Only the newest color counts. Older answers are thrown away.
-          if (data.color + data.contrast === wanted.current)
-            receive.current?.(data.looks);
+          if (data.color + data.contrast !== wanted.current) return;
+          if (data.looks) receive.current?.(data.looks);
+          else setStatus("unread");
         };
-        worker.current.onerror = () => receive.current?.(null);
+        // A worker that did not load never answers, so the next try needs a new one.
+        worker.current.onerror = () => {
+          worker.current?.terminate();
+          worker.current = null;
+          setStatus("offline");
+        };
       }
       worker.current.postMessage({ color: value, contrast });
-    }, 200);
+      // Wait longer for a value that may still be half typed.
+    }, HEX.test(value) ? 150 : 700);
     return () => clearTimeout(timer);
   }, [color, contrast]);
   useEffect(
@@ -160,6 +172,11 @@ export function BrandColor() {
     [],
   );
 
+  const enter = (value: string) => {
+    setColor(value);
+    if (!value.trim()) setStatus("idle");
+  };
+
   return (
     <div className="guides-brand">
       <label className="guides-brand-color">
@@ -169,22 +186,22 @@ export function BrandColor() {
             type="color"
             aria-label="Pick your color"
             value={HEX.test(color) ? color : "#0a6fe8"}
-            onChange={(event) => setColor(event.target.value)}
+            onChange={(event) => enter(event.target.value)}
           />
           <input
             type="text"
             aria-label="Your color as text"
-            aria-invalid={failed}
+            aria-invalid={status === "unread"}
             placeholder="#7c3aed"
             autoComplete="off"
             spellCheck={false}
             value={color}
-            onChange={(event) => setColor(event.target.value)}
+            onChange={(event) => enter(event.target.value)}
           />
         </span>
       </label>
-      <fieldset className="guides-choice">
-        <legend>Text contrast</legend>
+      <fieldset className="guides-choice" disabled={!color.trim()}>
+        <legend>Text contrast for your color</legend>
         {(["AA", "AAA"] as const).map((level) => (
           <label key={level}>
             <input
@@ -197,15 +214,9 @@ export function BrandColor() {
           </label>
         ))}
       </fieldset>
-      <p role="status">
-        {failed ? (
-          "That color cannot be read. Try a value such as #7c3aed."
-        ) : (
-          <>
-            One color gives five looks. The palette comes from{" "}
-            <a href="https://tintful.app">Tintful</a>.
-          </>
-        )}
+      <p>
+        <span role="status">{MESSAGES[status]}</span> The palette comes from{" "}
+        <a href="https://tintful.app">Tintful</a>.
       </p>
     </div>
   );

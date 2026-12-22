@@ -63,7 +63,7 @@ export const LOOK_RULES = [
   "The edge of the glass has bright reflections that no color controls. Keep text at least 10 pixels away from it.",
   "To follow a light and dark theme, choose the look in your own code: look={dark ? LOOKS.midnight : LOOKS.daylight}. The glass does not read prefers-color-scheme. Every recipe is daylight until you pass a look.",
   "enabled: false in glass turns the glass off in every control that has the look. Use it to test the fallback, or for a setting in your app.",
-  "The solid colors come from one brand color through the npm package tintful. To make looks from your own color, enter it on https://react-glaze.app/guides, or run brandLooks from the file brand-looks.ts below in a build script. Choose AA (4.5:1) or AAA (7:1).",
+  "The solid colors come from one brand color through the npm package tintful. To make looks from your own color, enter it on https://react-glaze.app/guides, or run brandLooks from the file brand-looks.ts in https://react-glaze.app/llms-full.txt in a build script. Choose AA (4.5:1) or AAA (7:1).",
 ];
 
 export const PRESET_NOTES = {

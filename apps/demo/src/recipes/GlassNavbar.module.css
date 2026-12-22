@@ -57,4 +57,7 @@
     outline: 2px solid;
     outline-offset: -4px;
   }
+  .item[aria-current]:focus-visible {
+    outline-width: 5px;
+  }
 }
