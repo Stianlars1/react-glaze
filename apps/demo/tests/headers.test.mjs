@@ -13,7 +13,7 @@ const header = (path, key) =>
     .findLast((entry) => entry.key.toLowerCase() === key)?.value;
 
 test("no route sends its address, with the shared setup in it, in the Referer header", () => {
-  for (const path of ["/", "/components", "/guides", "/compare", "/compare/pane", "/playground", "/research.html", "/quality.html", "/_next/static/chunks/a.css"])
+  for (const path of ["/", "/components", "/guides", "/compare", "/compare/pane", "/playground", "/research.html", "/quality.html", "/_next/static/chunks/a.css", "/_next/image", "/images/a.webp", "/fonts/inter-600.ttf"])
     assert.equal(header(path, "referrer-policy"), "strict-origin", path);
 });
 
