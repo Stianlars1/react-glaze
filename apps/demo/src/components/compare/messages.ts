@@ -1,19 +1,6 @@
+import type { Report } from "./report";
 import type { Backdrop, Position, Side } from "./state";
 
-/** What one side says about itself. Every value comes from the library. */
-export interface Report {
-  /** What draws the glass now. Empty while nothing draws it. */
-  backend: string;
-  /** How many times onReady has been called since the side was loaded. */
-  calls: number;
-  /** Milliseconds from mounting the current engine to its first onReady. */
-  first?: number;
-  /** Milliseconds from the last failure to the next onReady. */
-  recovered?: number;
-  /** Milliseconds the main thread spent on the last draw. */
-  draw?: number;
-  error: string;
-}
 export type ToPane =
   | { type: "show"; side: Side; backdrop: Backdrop; position: Position }
   | { type: "lose" };

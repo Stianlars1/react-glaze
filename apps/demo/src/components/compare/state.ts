@@ -80,13 +80,23 @@ export function glassProps({ setup, changes }: Side) {
 }
 export const settingsOf = (side: Side) =>
   normalizeGlassSettings(glassProps(side));
-/** Presets have no colors for the CSS. These suit clear glass over a photo. */
-export function cssColors({ setup }: Side) {
+/**
+ * Presets have no colors for the CSS. Clear glass can have anything behind it,
+ * so their white label gets a dark outline.
+ */
+export function cssColors({ setup }: Side): {
+  color: string;
+  background: string;
+  textShadow?: string;
+} {
   const colors = lookOf(setup)?.colors;
-  return {
-    color: colors?.["--text"] ?? "#ffffff",
-    background: colors?.["--fallback"] ?? "#0f0f11d9",
-  };
+  return colors
+    ? { color: colors["--text"], background: colors["--fallback"] }
+    : {
+        color: "#ffffff",
+        background: "#0f0f11d9",
+        textShadow: "0 0 2px #000, 0 0 2px #000, 0 0 6px #000",
+      };
 }
 
 /** The same button as on the page, ready to paste. */
@@ -95,14 +105,14 @@ export function toJsx(side: Side) {
     ([name, value]) =>
       typeof value === "string" ? `${name}="${value}"` : `${name}={${value}}`,
   );
-  const { color, background } = cssColors(side);
+  const { color, background, textShadow } = cssColors(side);
   return `<LiquidGlass
   as="button"
   ${props.join("\n  ")}
   style={{
     padding: "14px 22px",
     border: 0,
-    color: "${color}",
+    color: "${color}",${textShadow ? `\n    textShadow: "${textShadow}",` : ""}
     background: "${background}", // Shown when there is no GPU.
   }}
 >

@@ -58,8 +58,11 @@ html:has(.compare-frames) {
 .compare-side {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
+  /* A and B share their rows, so equal things stay beside each other: the
+   * choices, the description, four numbers, the status and the button. */
+  grid-template-rows: subgrid;
+  grid-row: span 8;
   gap: var(--space-3);
-  align-content: start;
 }
 .compare-side > :not(label) {
   grid-column: 1 / -1;
@@ -94,6 +97,10 @@ html:has(.compare-frames) {
   color: hsl(var(--muted-foreground));
 }
 .compare-side dl {
+  display: grid;
+  grid-template-rows: subgrid;
+  grid-row: span 4;
+  row-gap: 0;
   margin: 0;
   font-size: 0.85rem;
 }
@@ -116,7 +123,7 @@ html:has(.compare-frames) {
 .compare-side > button {
   justify-self: start;
 }
-.guides-copy:disabled {
+.compare-side > button[aria-disabled="true"] {
   opacity: 0.5;
   cursor: default;
 }
@@ -195,13 +202,19 @@ html:has(.compare-frames) {
   .compare-frames {
     gap: var(--space-2);
   }
-  /* Room for four lines, so the numbers of A and B stay on the same rows. */
-  .compare-use {
-    min-height: 6em;
-  }
   .compare-side,
   .compare-code {
     grid-template-columns: minmax(0, 1fr);
+  }
+  .compare-side {
+    grid-row: span 9;
+  }
+  .compare-side select {
+    padding-inline: var(--space-2) var(--space-5);
+    background-position:
+      right 13px center,
+      right 7px center,
+      0 0;
   }
 }
 
@@ -236,7 +249,7 @@ html:has(.compare-frames) {
   padding: 0;
   border: 0;
   border-radius: 999px;
-  font: 600 1.1rem/1.2 system-ui, sans-serif;
+  font: 600 min(1.1rem, 10.5vw) / 1.2 system-ui, sans-serif;
   cursor: grab;
   touch-action: none;
   user-select: none;

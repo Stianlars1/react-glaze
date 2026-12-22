@@ -3,6 +3,11 @@ import test from "node:test";
 import { fileURLToPath } from "node:url";
 import ts from "typescript";
 import {
+  describe,
+  NO_REPORT,
+  withMetrics,
+} from "../src/components/compare/report.ts";
+import {
   BACKDROPS,
   change,
   decodeState,
@@ -122,4 +127,26 @@ test("the copied code of every setup compiles and has the changed props", () => 
   const program = ts.createProgram([file], options, host);
   const problems = ts.getPreEmitDiagnostics(program, program.getSourceFile(file));
   assert.deepEqual(problems.map(({ messageText }) => ts.flattenDiagnosticMessageText(messageText, " ")), []);
+});
+
+test("a reused frame does not replace the time of the last real draw", () => {
+  const drawn = withMetrics(NO_REPORT, { backend: "contour-webgpu", renderMs: 2.5 });
+  assert.equal(drawn.draw, 2.5);
+  const reused = withMetrics(drawn, { backend: "contour-webgpu", renderMs: 0 });
+  assert.equal(reused.draw, 2.5);
+  assert.equal(withMetrics(NO_REPORT, { backend: "contour-webgpu", renderMs: 0 }).draw, undefined);
+  assert.equal(withMetrics(drawn, { backend: "contour-webgl2", renderMs: 0.4 }).draw, 0.4);
+});
+
+test("only a lost GPU is called a lost GPU", () => {
+  const failed = (error) => describe({ backend: "", calls: 1, error }, false);
+  // The three messages of react-glaze 0.4.3.
+  for (const error of ["WebGPU device lost: destroyed", "Contour context lost", "WebGL context lost; waiting for restoration"])
+    assert.match(failed(error), /^The GPU is gone/);
+  for (const error of ["Background capture failed", "WebGL2 unavailable"]) {
+    assert.doesNotMatch(failed(error), /GPU is gone/);
+    assert.ok(failed(error).includes(error));
+  }
+  assert.equal(describe(undefined, false), "Starting.");
+  assert.equal(describe(NO_REPORT, false), "Starting.");
 });

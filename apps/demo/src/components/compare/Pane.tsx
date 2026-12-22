@@ -9,7 +9,8 @@ import {
 } from "react";
 import { LiquidGlass } from "react-glaze";
 import { installGpuTools } from "./gpu";
-import { listen, type FromPane, type Report, type ToPane } from "./messages";
+import { listen, type FromPane, type ToPane } from "./messages";
+import { NO_REPORT, withMetrics, type Report } from "./report";
 import { BACKDROPS, cssColors, glassProps, place, settingsOf } from "./state";
 
 type Shown = Extract<ToPane, { type: "show" }>;
@@ -51,16 +52,19 @@ function Scene({ side, backdrop, position }: Shown) {
   const grab = useRef<{ id: number; x: number; y: number }>(null);
   const started = useRef(0);
   const failed = useRef(0);
-  const report = useRef<Report>({ backend: "", calls: 0, error: "" });
+  const report = useRef(NO_REPORT);
   const { engine } = settingsOf(side);
-  useEffect(() => {
-    // A preset with another engine mounts the glass again.
-    started.current = performance.now();
-  }, [engine]);
   const update = (next: Partial<Report>) => {
     report.current = { ...report.current, ...next };
     send({ type: "report", report: report.current });
   };
+  useEffect(() => {
+    // A preset with another engine mounts the glass again.
+    started.current = performance.now();
+    failed.current = 0;
+    report.current = NO_REPORT;
+    send({ type: "report", report: NO_REPORT });
+  }, [engine]);
   const { src } = BACKDROPS[backdrop];
 
   /** How far the glass can move from the middle, in pixels. */
@@ -102,7 +106,7 @@ function Scene({ side, backdrop, position }: Shown) {
             "--y": position.y,
           } as CSSProperties
         }
-        aria-label="Glass. Drag it, or move it with the arrow keys"
+        aria-label="Liquid glass. Drag it, or move it with the arrow keys"
         onReady={() => {
           const now = performance.now();
           const { calls, first } = report.current;
@@ -124,9 +128,7 @@ function Scene({ side, backdrop, position }: Shown) {
           failed.current ||= performance.now();
           update({ backend: "", error: error.message });
         }}
-        onMetrics={({ backend, renderMs }) =>
-          update({ backend, draw: renderMs })
-        }
+        onMetrics={(metrics) => update(withMetrics(report.current, metrics))}
         onPointerDown={(event) => {
           if (!event.isPrimary || event.button !== 0) return;
           event.currentTarget.setPointerCapture(event.pointerId);

@@ -65,8 +65,9 @@ export default function ComparePage() {
               again and look at more than one run.
             </li>
             <li>
-              Last draw is the time the main thread spent on the drawing. It is
-              not the time the GPU used.
+              Last draw is the time the main thread spent on the last drawing
+              the browser could measure. It is not the time the GPU used.
+              Browsers round their clock, so very short drawings are left out.
             </li>
             <li>
               Lose the GPU removes the device or the context on one side, as a

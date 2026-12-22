@@ -3,7 +3,8 @@ import { useSearchParams } from "next/navigation";
 import { useEffect, useId, useRef, useState, type RefObject } from "react";
 import { CopyButton } from "@/components/guides/CopyButton";
 import { LOOK_NOTES, PRESET_NOTES } from "@/guides/content";
-import { listen, type FromPane, type Report, type ToPane } from "./messages";
+import { listen, type FromPane, type ToPane } from "./messages";
+import { describe, milliseconds, type Report } from "./report";
 import {
   BACKDROPS,
   change,
@@ -34,15 +35,6 @@ const ENGINES: Record<string, string> = {
   "three-webgl2": "WebGL2, physical",
 };
 const number = (value: number) => Number(value.toFixed(3));
-const time = (value?: number) =>
-  value === undefined ? "-" : `${Math.round(value)} ms`;
-/** Browsers round their clock, so a short draw is often reported as 0. */
-const drawTime = (value?: number) =>
-  value === undefined
-    ? "-"
-    : value < 0.1
-      ? "under 0.1 ms"
-      : `${value.toFixed(1)} ms`;
 const useOf = (setup: Setup) =>
   setup.startsWith("look:")
     ? LOOK_NOTES[setup.slice(5) as keyof typeof LOOK_NOTES].use
@@ -74,6 +66,8 @@ function Frame({
     latest.current = { type: "show", side, backdrop, position };
     frame.current?.contentWindow?.postMessage(latest.current, location.origin);
   }, [frame, side, backdrop, position]);
+  // The page in the frame is new, so the old numbers are not its own.
+  useEffect(() => handlers.current.onReport(undefined), []);
   useEffect(
     () =>
       listen<FromPane>(
@@ -86,14 +80,11 @@ function Frame({
             );
           else if (message.type === "report")
             handlers.current.onReport(message.report);
-          else if (message.type === "hello") {
-            // The page in the frame is new, so its old numbers are gone.
-            handlers.current.onReport(undefined);
+          else if (message.type === "hello")
             frame.current?.contentWindow?.postMessage(
               latest.current,
               location.origin,
             );
-          }
         },
       ),
     [frame],
@@ -108,22 +99,6 @@ function Frame({
       <span aria-hidden="true">{name.toUpperCase()}</span>
     </div>
   );
-}
-
-/** One plain sentence about what the library just reported. */
-function describe(side: Side, report?: Report) {
-  if (!report || (!report.calls && !report.error)) return "Starting.";
-  if (!report.backend)
-    return report.calls
-      ? "The GPU is gone. The CSS background shows until the glass is back."
-      : `No glass here: ${report.error}. The CSS background shows instead.`;
-  if (report.recovered !== undefined)
-    return `The glass came back in ${time(report.recovered)}.`;
-  if (report.backend === "three-webgl2")
-    return "This preset is always drawn with WebGL2.";
-  if (!side.webgl && report.backend === "contour-webgl2")
-    return "WebGPU did not start in this browser, so WebGL2 took over.";
-  return "The glass is running.";
 }
 
 function SidePanel({
@@ -188,7 +163,7 @@ function SidePanel({
         </div>
         <div>
           <dt>Time to onReady</dt>
-          <dd>{time(report?.first)}</dd>
+          <dd>{milliseconds(report?.first)}</dd>
         </div>
         <div>
           <dt>onReady calls</dt>
@@ -196,17 +171,18 @@ function SidePanel({
         </div>
         <div>
           <dt>Last draw</dt>
-          <dd>{drawTime(report?.draw)}</dd>
+          <dd>{milliseconds(report?.draw, 1)}</dd>
         </div>
       </dl>
       <p role="status" className="compare-status">
-        {describe(side, report)}
+        {describe(report, side.webgl)}
       </p>
       <button
         type="button"
         className="guides-copy"
-        disabled={!report?.backend}
-        onClick={onLose}
+        // Not disabled, since that would take the focus away from the keyboard.
+        aria-disabled={!report?.backend}
+        onClick={() => report?.backend && onLose()}
       >
         Lose the GPU on {title}
       </button>
