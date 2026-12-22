@@ -57,6 +57,10 @@ export default async function Home({
                 <span>Guides</span>
                 <span className="landing-route-detail">Copy a finished control</span>
               </Link>
+              <Link href="/compare" className="landing-route-link">
+                <span>Compare</span>
+                <span className="landing-route-detail">See two setups side by side</span>
+              </Link>
             </nav>
           </div>
         </div>
