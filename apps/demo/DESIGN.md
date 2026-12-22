@@ -30,7 +30,7 @@ The strict export does not contain the scaffold's `--accent-1..12`, `--gray-1..1
 
 The recipes in `src/recipes` are the exception: they are made to be copied, so each has its own CSS module with plain values and no site tokens. Site rules must not reach into them.
 
-All global styling follows `layout.tsx` -> `globals.css` -> `design-system/index.css`. The migrated demos retain their original palettes and layout behind `.playground-shell` and `.showcase-shell`; their tokens and selectors cannot affect the landing page. The accepted composition and QA evidence live in the root design lock.
+All global styling follows `layout.tsx` -> `globals.css` -> `design-system/index.css`. The editor retains its original palette and layout behind `.playground-shell`; its tokens and selectors cannot affect the landing page. The accepted composition and QA evidence live in the root design lock.
 
 ## Spacing - 8 steps, 4px base
 

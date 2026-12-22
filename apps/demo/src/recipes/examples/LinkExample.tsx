@@ -1,9 +1,10 @@
 import { GlassLink } from "../GlassLink";
+import type { Look } from "../looks";
 
-export function LinkExample() {
+export function LinkExample({ look }: { look?: Look }) {
   return (
-    <GlassLink href="/showcase">
-      Open the showcase
+    <GlassLink look={look} href="/components">
+      Open the studio
       <span aria-hidden="true">→</span>
     </GlassLink>
   );

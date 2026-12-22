@@ -1,9 +1,12 @@
 .nav {
+  /* Sticks while the parent is on screen. Give the parent the height to scroll. */
   position: sticky;
   top: 16px;
   z-index: 10;
   display: flex;
+  align-self: start;
   justify-content: center;
+  width: 100%;
   /* Only the pill takes clicks, not the empty space beside it. */
   pointer-events: none;
 }
@@ -12,8 +15,8 @@
   max-width: 100%;
   padding: 4px;
   /* Visible until the glass is drawn, and when it cannot be drawn. */
-  background: rgb(255 255 255 / 0.8);
-  color: #111;
+  background: var(--fallback);
+  color: var(--text);
   font: 600 15px/1.2 system-ui, sans-serif;
   pointer-events: auto;
 }
@@ -27,14 +30,14 @@
   text-decoration: none;
 }
 .item:hover {
-  background: rgb(0 0 0 / 0.06);
+  background: var(--hover);
 }
 /* The selection is a plain fill. Do not put glass on glass. */
 .item[aria-current] {
-  background: rgb(0 0 0 / 0.12);
+  background: var(--selected);
 }
 .item:focus-visible {
-  outline: 3px solid #0a5bd3;
+  outline: 3px solid var(--focus);
   outline-offset: -3px;
 }
 @media (max-width: 400px) {

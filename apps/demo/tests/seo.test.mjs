@@ -5,11 +5,10 @@ import sitemap from "../src/app/sitemap.ts";
 
 test("route canonicals and the sitemap agree on all query-free production URLs", () => {
   assert.equal(siteMetadata.alternates, undefined);
-  const routes = ["/", "/showcase", "/components", "/guides"];
+  const routes = ["/", "/components", "/guides"];
   const urls = routes.map((route) => pageMetadata(route).alternates.canonical);
   assert.deepEqual(urls, [
     "https://react-glaze.app",
-    "https://react-glaze.app/showcase",
     "https://react-glaze.app/components",
     "https://react-glaze.app/guides",
   ]);
@@ -22,8 +21,8 @@ test("route canonicals and the sitemap agree on all query-free production URLs",
 test("child titles receive one brand suffix and identify the relevant demo", () => {
   assert.equal(pageMetadata("/components").title, "Studio");
   assert.equal(pageMetadata("/components").openGraph.title, "Studio | React Glaze");
-  assert.equal(pageMetadata("/showcase").title, "Showcase - Roam");
-  assert.equal(pageMetadata("/showcase").twitter.title, "Showcase - Roam | React Glaze");
+  assert.equal(pageMetadata("/guides").title, "Guides");
+  assert.equal(pageMetadata("/guides").twitter.title, "Guides | React Glaze");
 });
 
 test("child metadata preserves native file image URLs, dimensions and alt text from the parent", () => {
@@ -37,7 +36,7 @@ test("child metadata preserves native file image URLs, dimensions and alt text f
       images: [{ url: "https://react-glaze.app/twitter-image.png?build-hash", alt: "React Glaze" }],
     },
   };
-  for (const route of ["/showcase", "/components", "/guides"]) {
+  for (const route of ["/components", "/guides"]) {
     const metadata = pageMetadata(route, parent);
     assert.deepEqual(metadata.openGraph.images, parent.openGraph.images);
     assert.deepEqual(metadata.twitter.images, parent.twitter.images);

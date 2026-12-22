@@ -1,6 +1,6 @@
 # Contributing
 
-Use Node.js 24+, pnpm 10.33.2 and `pnpm install --frozen-lockfile`, then `pnpm dev` for the demo app. The landing page, `/components` editor and showcase share one Next.js app. The former Playground is now the Liquid Glass tab under Components; old links redirect there. Run `pnpm check` before opening a pull request. Keep the library and demo responsibilities separate.
+Use Node.js 24+, pnpm 10.33.2 and `pnpm install --frozen-lockfile`, then `pnpm dev` for the demo app. The landing page, `/components` editor and `/guides` share one Next.js app. The former Playground is now the Liquid Glass tab under Components; old links redirect there. Run `pnpm check` before opening a pull request. Keep the library and demo responsibilities separate.
 
 The demo consumes the built workspace package through `workspace:*`. Its `dev`, `build` and `typecheck` scripts prepare the library's ignored `dist` exports before running Next.js, including from `apps/demo`. Rebuild with `pnpm --filter react-glaze build` after editing library source while the demo server is running.
 

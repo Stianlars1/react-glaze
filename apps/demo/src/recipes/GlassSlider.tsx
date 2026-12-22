@@ -2,9 +2,8 @@
 import { useCallback, useRef, type CSSProperties } from "react";
 import { LiquidGlass } from "react-glaze";
 import styles from "./GlassSlider.module.css";
+import { LOOKS, type Look } from "./looks";
 
-const FILL = "#0a7aff";
-const RAIL = "#c9c9ce";
 const THUMB = 37; // The same width as in the CSS file.
 const TRACK = 6;
 const MARGIN = 24; // Room for the lifted thumb outside the slider.
@@ -17,6 +16,9 @@ type Props = {
   max?: number;
   step?: number;
   disabled?: boolean;
+  /** Read aloud instead of the number, such as "40%". */
+  valueText?: string;
+  look?: Look;
   /** The solid color behind the slider. The glass shows this color. */
   surface?: string;
 };
@@ -29,8 +31,12 @@ export function GlassSlider({
   max = 100,
   step = 1,
   disabled,
-  surface = "#ffffff",
+  valueText,
+  look = LOOKS.daylight,
+  surface = look.colors["--card"],
 }: Props) {
+  const fill = look.colors["--accent"];
+  const rail = look.colors["--rail"];
   const input = useRef<HTMLInputElement>(null);
   const picture = useRef<{
     image: HTMLCanvasElement;
@@ -38,7 +44,7 @@ export function GlassSlider({
     revision: number;
   }>(null);
 
-  // The glass asks for this picture on every visible frame, so the blue part
+  // The glass asks for this picture on every visible frame, so the filled part
   // follows the finger without waiting for a new capture of the page.
   const getBackdrop = useCallback(() => {
     if (!input.current) return null;
@@ -53,7 +59,15 @@ export function GlassSlider({
     const position = max > min ? (valueAsNumber - min) / (max - min) : 0;
     const width = box.width + MARGIN * 2;
     const height = box.height + MARGIN * 2;
-    const key = [width, height, position, surface, devicePixelRatio].join();
+    const key = [
+      width,
+      height,
+      position,
+      surface,
+      fill,
+      rail,
+      devicePixelRatio,
+    ].join();
     if (key !== current.key) {
       const { image } = current;
       image.width = Math.round(width * devicePixelRatio);
@@ -67,9 +81,9 @@ export function GlassSlider({
       context.beginPath();
       context.roundRect(MARGIN, (height - TRACK) / 2, box.width, TRACK, 3);
       context.clip();
-      context.fillStyle = RAIL;
+      context.fillStyle = rail;
       context.fillRect(0, 0, width, height);
-      context.fillStyle = FILL;
+      context.fillStyle = fill;
       const end = position * (box.width - THUMB) + THUMB / 2;
       context.fillRect(0, 0, MARGIN + end, height);
       current.key = key;
@@ -85,16 +99,15 @@ export function GlassSlider({
         height,
       },
     };
-  }, [min, max, surface]);
+  }, [min, max, surface, fill, rail]);
 
   return (
     <div
       className={styles.slider}
       style={
         {
+          ...look.colors,
           "--position": max > min ? (value - min) / (max - min) : 0,
-          "--fill": FILL,
-          "--rail": RAIL,
         } as CSSProperties
       }
     >
@@ -103,6 +116,7 @@ export function GlassSlider({
         ref={input}
         type="range"
         aria-label={label}
+        aria-valuetext={valueText}
         className={styles.input}
         min={min}
         max={max}
@@ -115,6 +129,7 @@ export function GlassSlider({
       <LiquidGlass
         as="span"
         preset="slider-study"
+        enabled={look.glass.enabled}
         getBackdrop={getBackdrop}
         className={styles.thumb}
         aria-hidden="true"

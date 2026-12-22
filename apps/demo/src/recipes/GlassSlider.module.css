@@ -34,7 +34,7 @@
   position: absolute;
   inset: 19px 0;
   border-radius: 3px;
-  background: linear-gradient(var(--fill), var(--fill)) no-repeat 0 /
+  background: linear-gradient(var(--accent), var(--accent)) no-repeat 0 /
     calc(var(--start) + var(--thumb) / 2) var(--rail);
 }
 .thumb {
@@ -64,7 +64,7 @@
   opacity: 0;
 }
 .input:focus-visible ~ .thumb {
-  outline: 3px solid #0a5bd3;
+  outline: 3px solid var(--focus);
   outline-offset: 3px;
 }
 .input:disabled {

@@ -1,6 +1,6 @@
 # React Glaze
 
-> react-glaze is an MIT-licensed React 19 package for liquid glass in React and Next.js. This file describes version 0.4.3. It is the short entry point. The full guide has every prop and complete code for a button, link, slider, switch, navbar and panel.
+> react-glaze is an MIT-licensed React 19 package for liquid glass in React and Next.js. This file describes version 0.4.3. It is the short entry point. The full guide has every prop and complete code for a button, icon button, link, slider, switch, navbar and panel.
 
 ## Read next
 
@@ -24,7 +24,7 @@ export function Save({ onSave }: { onSave: () => void }) {
     <LiquidGlass
       as="button"
       preset="frosted"
-      transmission={0.5}
+      transmission={0.45}
       shape="pill"
       pressLift={0.14}
       onClick={onSave}
@@ -41,7 +41,7 @@ export function Save({ onSave }: { onSave: () => void }) {
 }
 ```
 
-Put it over a picture, inside a parent with an opaque background color. On a plain background the glass has nothing to bend.
+Put it over a picture, inside an ancestor with an opaque background color. On a plain background the glass has nothing to bend.
 
 ## Rules
 
@@ -54,10 +54,11 @@ Put it over a picture, inside a parent with an opaque background color. On a pla
 
 ## Choose a look
 
-- Text on glass: `preset="frosted" transmission={0.5}` with #111 text. For a dark interface: `preset="frosted" color="#737373"` with white text.
-- Clear glass over a photo, for a symbol or a short label: `preset="liquid"`, which is the default.
+- The complete guide has six looks in one file, looks.ts. One object restyles all six controls: `<GlassButton look={LOOKS.midnight}>`.
+- Dark text: `preset="frosted" transmission={0.45}` with white glass, which is the default color of frosted. Text #111.
+- White text: `preset="frosted" color="#595959"`. The glass never gets lighter than its color, so white text is safe over any picture, at least 10 pixels from the bright edge.
+- Clear glass, for a symbol or a short label: `preset="liquid" color="#707070"` with white text.
 - Slider or switch thumb: `preset="slider-study"`.
-- All eight presets are compared in the complete guide.
 
 ## Other components
 

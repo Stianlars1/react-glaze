@@ -7,17 +7,22 @@
   padding: 0 22px;
   border: 0;
   /* Visible until the glass is drawn, and when it cannot be drawn. */
-  background: rgb(255 255 255 / 0.8);
-  color: #111;
+  background: var(--fallback);
+  color: var(--text);
   font: 600 17px/1.2 system-ui, sans-serif;
   cursor: pointer;
 }
+.round {
+  width: 48px;
+  padding: 0;
+}
+/* A white and a blue ring, so one of them shows on any photo. */
 .button:focus-visible {
   outline: 3px solid #fff;
   outline-offset: 3px;
   box-shadow: 0 0 0 9px #0a5bd3;
 }
 .button:disabled {
-  color: rgb(17 17 17 / 0.45);
+  color: color-mix(in srgb, var(--text) 45%, transparent);
   cursor: default;
 }

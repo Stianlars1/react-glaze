@@ -9,6 +9,7 @@ Vercel Web Analytics measures the public demo's traffic and a small set of adopt
 | Page view | Vercel's standard route and traffic dimensions | Initial load and client navigation |
 | `install_command_copied` | None | Successful clipboard write on the landing page |
 | `playground_code_copied` | `format`: `jsx` or `json` | Successful clipboard write, including the legacy fallback |
+| `guide_copied` | `format`: `line`, `look` or `agent` | Successful clipboard write from a copy button under an example on `/guides`. The code blocks are not tracked |
 | `resource_link_clicked` | `destination`: `github` or `documentation` | Activation of the corresponding landing-page link |
 
 Copying is an indication of interest, not proof of installation. No glass-setting changes, rendered frames, uploaded images or copied code contents are tracked. The npm package has no analytics dependency or telemetry.
@@ -19,11 +20,11 @@ The shared layout mounts one Next.js analytics component. Both the component and
 
 The `beforeSend` callback removes every `config` query parameter and URL fragments from pageviews and custom events. Other parameters are retained so campaign context is not discarded. Custom properties are limited to the values in the table.
 
-The Next.js routes `/`, `/playground` and `/showcase` are covered. Standalone legacy HTML research/quality fixtures do not use the shared layout.
+The Next.js routes `/`, `/components`, `/guides` and `/playground` are covered. Standalone legacy HTML research/quality fixtures do not use the shared layout.
 
 ## Dashboard and verification
 
-Open [React Glaze Analytics](https://vercel.com/stians-applications/react-glaze/analytics). Web Analytics must be enabled for that project before deploying the integration. Traffic appears in the standard panels; the three event names above appear under custom events after being received.
+Open [React Glaze Analytics](https://vercel.com/stians-applications/react-glaze/analytics). Web Analytics must be enabled for that project before deploying the integration. Traffic appears in the standard panels; the four event names above appear under custom events after being received.
 
 Verify real browser page transitions and successful/failed clipboard actions. Inspect outgoing payloads to ensure configuration is absent and each successful action produces one event. Run `pnpm check` for the workspace checks, including URL redaction tests. A successful build alone does not prove ingestion; check the production requests and dashboard separately.
 

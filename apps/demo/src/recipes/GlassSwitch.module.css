@@ -20,15 +20,15 @@
   height: 100%;
   margin: 0;
   border-radius: 14px;
-  background: #c9c9ce;
+  background: var(--rail);
   cursor: inherit;
   transition: background-color 0.25s;
 }
 .input:checked {
-  background: #248a3d;
+  background: var(--accent);
 }
 .input:focus-visible {
-  outline: 3px solid #0a5bd3;
+  outline: 3px solid var(--focus);
   outline-offset: 3px;
 }
 .thumb {

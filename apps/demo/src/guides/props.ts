@@ -78,11 +78,11 @@ export const LIQUID_GLASS: Notes<keyof GlassOwnProps | "as"> = {
   },
   transmission: {
     effect: "How much of the background comes through. The rest is filled with color.",
-    when: "The main control for contrast. Lower it to 0.5 with white and use dark text.",
+    when: "For dark text on a light color. White at 0.45 is safe over any picture.",
   },
   color: {
     effect: "Multiplies the background, and fills the part that transmission leaves out. Six-digit hex only.",
-    when: "Gray darkens the glass for white text. A brand color tints it.",
+    when: "The glass never gets lighter than this color, so #707070 or darker is safe for white text.",
   },
   thickness: {
     effect: "How far the edge bends the background.",
@@ -154,7 +154,7 @@ export const LIQUID_GLASS: Notes<keyof GlassOwnProps | "as"> = {
   },
   onError: {
     effect: "Called when the copy or the drawing fails. The glass is hidden and the element stays.",
-    when: "For logging. Your CSS background is the fallback.",
+    when: "For logging. Your CSS background is the fallback. This replaces the native onError of the element, so leave the native type out when you pass props on.",
   },
   onMetrics: {
     effect: "Reports counters about twice per second, including which backend is used.",

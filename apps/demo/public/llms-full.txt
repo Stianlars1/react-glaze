@@ -12,9 +12,9 @@ The recipes use CSS modules, which work without setup in Next.js and Vite. In Ne
 
 ## Rules
 
-- Give the glass something to bend. It copies the nearest ancestor with an opaque background color, so put the control over a photo, gradient or colored content inside a bounded, opaque element.
+- Give the glass something to bend. It copies the nearest ancestor with an opaque background color, so put the control over a photo, gradient or colored content inside a bounded, opaque element. One such element can hold several controls.
 - Use glass for the few controls that float above the content: a bar, a button, a slider thumb. Keep the content itself solid.
-- Do not put glass on glass. One surface does not see another, so the lower one disappears inside the upper one.
+- Do not put glass on glass. One surface does not see another, so the lower one disappears inside the upper one. A sticky bar that passes over other glass while the page scrolls is fine.
 - Give each surface its own readable CSS background. It shows before the glass is drawn and when WebGPU and WebGL2 are missing. The glass covers it when it is ready.
 - Use the real element: button, a, input, nav. The glass is decoration on it.
 
@@ -25,17 +25,128 @@ The recipes use CSS modules, which work without setup in Next.js and Vite. In Ne
 - Many surfaces at once, such as every row in a list. Each one is drawn separately.
 - Behind video, an iframe or a cross-origin image without CORS. The browser does not let the glass read those pixels.
 - On a surface with rotation, skew or perspective. The picture in the glass is then misaligned.
-- A page-wide sticky bar over a very long page, unless you have tested it on a phone. The glass then has to copy the whole page.
+- A page-wide sticky bar over a very long page, such as an endless feed, unless you have tested it on a phone. The glass has to copy the whole page. A page of a few screens is fine.
 
-## Three looks
+## Looks
 
-| Look | Props | Text color | Use |
-| --- | --- | --- | --- |
-| Regular, light | `preset="frosted" transmission={0.5}` | #111 | Buttons, links and bars. Half of what you see is white, so #111 text keeps a contrast of at least 4.5:1 over any picture. Use 0.4 when the surface also carries a selection fill or small text. |
-| Regular, dark | `preset="frosted" color="#737373"` | #fff | The same controls in a dark interface. The gray darkens the picture enough for white text. Keep the text away from the bright rim. |
-| Clear | `preset="liquid"` | large and bold, or none | Over photos, for a symbol or a short, large label. Clear glass does not protect contrast. Check it against your lightest and darkest picture. |
+- A look is one object: glass holds the props for LiquidGlass, colors holds CSS variables for the text, the fallback and the parts beside the glass. Every recipe takes it as look.
+- White text: choose a glass color that already gives white 4.5:1, such as #707070 or darker. The glass multiplies the picture with its color, so it never gets lighter than that color. This works over any photo. Leave transmission at 1 or lower it for a stronger color.
+- Dark text: choose a light glass color and lower transmission, because the part it leaves out is filled with the color. White at 0.45 keeps #111 above 4.5:1 even over black.
+- frosted has transmission 1 until you set it.
+- A selection fill changes the contrast too. The looks have one that is checked with the text on it.
+- The edge of the glass has bright reflections that no color controls. Keep text at least 10 pixels away from it.
+- To follow a light and dark theme, choose the look in your own code: look={dark ? LOOKS.midnight : LOOKS.daylight}. The glass does not read prefers-color-scheme. Every recipe is daylight until you pass a look.
+- enabled: false in glass turns the glass off in every control that has the look. Use it to test the fallback, or for a setting in your app.
+- The rail of the slider and the switch is pale in daylight and mint, like in iOS. If your project needs 3:1 for graphics, set --rail to #8a8a8f there.
 
-To follow a light and dark theme, choose the props from the theme in your own code. The glass does not read prefers-color-scheme.
+| Look | Use |
+| --- | --- |
+| `daylight` | White frosted glass with dark text. The usual choice in a light interface. |
+| `midnight` | Smoked glass with white text. The same controls in a dark interface. |
+| `cobalt` | Blue glass. For the one action that matters most. |
+| `ember` | Burnt orange glass. Shows how to use a dark brand color with white text. |
+| `mint` | Pale green glass. Shows how to use a light brand color with dark text. |
+| `crystal` | Clear glass that keeps the photo sharp. For symbols and short, bold labels. |
+
+src/recipes/looks.ts
+
+```ts
+import type { CSSProperties } from "react";
+import type { GlassMaterial, GlassPreset } from "react-glaze";
+
+/** One look restyles every recipe. Copy the ones you need, or add your own. */
+export interface Look {
+  /** Props for LiquidGlass. enabled: false shows the fallback instead. */
+  glass: { preset: GlassPreset; enabled?: boolean } & Partial<GlassMaterial>;
+  /** Colors for the CSS: the text, the fallback and everything beside the glass. */
+  colors: CSSProperties & Record<`--${string}`, string>;
+}
+
+const darkText = {
+  "--text": "#111111",
+  "--hover": "rgb(0 0 0 / 0.05)",
+  "--selected": "rgb(0 0 0 / 0.1)",
+  "--focus": "#0a5bd3",
+  "--rail": "#c9c9ce",
+};
+const whiteText = {
+  "--text": "#ffffff",
+  "--hover": "rgb(0 0 0 / 0.12)",
+  "--selected": "rgb(0 0 0 / 0.24)",
+  "--focus": "#ffffff",
+  "--rail": "#6e6e73",
+};
+
+export const LOOKS = {
+  /** White frosted glass. The usual choice in a light interface. */
+  daylight: {
+    glass: { preset: "frosted", transmission: 0.45, color: "#ffffff" },
+    colors: {
+      ...darkText,
+      "--fallback": "rgb(255 255 255 / 0.85)",
+      "--accent": "#0a6fe8",
+      "--card": "#f2f2f7",
+    },
+  },
+  /** Smoked glass for a dark interface. */
+  midnight: {
+    glass: { preset: "frosted", color: "#595959" },
+    colors: {
+      ...whiteText,
+      "--hover": "rgb(255 255 255 / 0.07)",
+      "--selected": "rgb(255 255 255 / 0.14)",
+      "--fallback": "rgb(28 28 30 / 0.85)",
+      "--accent": "#0a6fe8",
+      "--card": "#1c1c1e",
+    },
+  },
+  /** Blue glass for the one action that matters most. */
+  cobalt: {
+    glass: { preset: "frosted", transmission: 0.5, color: "#1f5fd6" },
+    colors: {
+      ...whiteText,
+      "--fallback": "#1f5fd6",
+      "--accent": "#2f6fe4",
+      "--card": "#121a2b",
+    },
+  },
+  /** Warm, burnt orange glass. */
+  ember: {
+    glass: { preset: "frosted", transmission: 0.5, color: "#b5441c" },
+    colors: {
+      ...whiteText,
+      "--fallback": "#b5441c",
+      "--accent": "#c94f1f",
+      "--card": "#231512",
+    },
+  },
+  /** Pale green glass with dark green text. */
+  mint: {
+    glass: { preset: "frosted", transmission: 0.35, color: "#c9f5e3" },
+    colors: {
+      ...darkText,
+      "--text": "#06281c",
+      "--fallback": "rgb(201 245 227 / 0.9)",
+      "--accent": "#0b7a55",
+      "--focus": "#0b5a40",
+      "--rail": "#b9cfc6",
+      "--card": "#eaf6f1",
+    },
+  },
+  /** Clear glass, dimmed enough for white text. The photo stays sharp. */
+  crystal: {
+    glass: { preset: "liquid", color: "#707070" },
+    colors: {
+      ...whiteText,
+      "--fallback": "rgb(40 40 44 / 0.8)",
+      "--accent": "#0a6fe8",
+      "--card": "#1c1c1e",
+    },
+  },
+} satisfies Record<string, Look>;
+
+export type LookName = keyof typeof LOOKS;
+```
 
 ## Presets
 
@@ -54,9 +165,9 @@ To follow a light and dark theme, choose the props from the theme in your own co
 
 ### Scene
 
-Button, link, navbar and panel need a picture behind them. This is a bounded, opaque parent for them. The glass finds it by itself.
+Button, link, navbar and panel need a picture behind them. This is a bounded, opaque ancestor for one or more of them. The glass finds it by itself. Change min-height, padding and border-radius in the CSS to fit your page.
 
-recipes/GlassScene.tsx
+src/recipes/GlassScene.tsx
 
 ```tsx
 import type { ReactNode } from "react";
@@ -78,12 +189,13 @@ export function GlassScene({ backdrop, children }: Props) {
 }
 ```
 
-recipes/GlassScene.module.css
+src/recipes/GlassScene.module.css
 
 ```css
 .scene {
   position: relative;
-  overflow: hidden;
+  /* Not hidden: that would stop a sticky navbar inside the scene. */
+  overflow: clip;
   border-radius: 24px;
   /* Opaque: the glass copies the nearest ancestor with a solid background. */
   background-color: #33444f;
@@ -100,6 +212,8 @@ recipes/GlassScene.module.css
 .content {
   position: relative;
   display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
   align-items: center;
   justify-content: center;
   min-height: 320px;
@@ -111,59 +225,104 @@ recipes/GlassScene.module.css
 
 A floating action over a photo or map. It lifts when pressed.
 
+```tsx
+<GlassButton look={LOOKS.daylight}>Save place</GlassButton>
+```
+
 - pressLift needs as="button". Use about 0.14 for a button with text. The glass grows, the label and the click area do not.
 - Reduced motion turns the lift off by itself.
+- round makes a circle for one icon. It needs an aria-label, because the icon has no text.
+- For a toggle, either keep the label and set aria-pressed, or change the label. Not both, or a screen reader says it twice.
 - For a submit button, pass type="submit".
 
 Do not use it: On a plain page, for the main action of a form, or for a destructive action. Use a solid button there.
 
 Place it inside GlassScene, or over your own picture.
 
-recipes/examples/ButtonExample.tsx
+src/recipes/examples/ButtonExample.tsx
 
 ```tsx
 "use client";
 import { useState } from "react";
 import { GlassButton } from "../GlassButton";
+import type { Look } from "../looks";
 
-export function ButtonExample() {
+export function ButtonExample({ look }: { look?: Look }) {
   const [saved, setSaved] = useState(false);
+  const [liked, setLiked] = useState(false);
   return (
-    <GlassButton aria-pressed={saved} onClick={() => setSaved(!saved)}>
-      <span aria-hidden="true">{saved ? "★" : "☆"}</span>
-      Save place
-    </GlassButton>
+    <>
+      <GlassButton
+        look={look}
+        aria-pressed={saved}
+        onClick={() => setSaved(!saved)}
+      >
+        <span aria-hidden="true">{saved ? "★" : "☆"}</span>
+        Save place
+      </GlassButton>
+      <GlassButton
+        look={look}
+        round
+        aria-label="Like"
+        aria-pressed={liked}
+        onClick={() => setLiked(!liked)}
+      >
+        <svg
+          aria-hidden="true"
+          width="22"
+          height="22"
+          viewBox="0 0 24 24"
+          fill={liked ? "currentColor" : "none"}
+          stroke="currentColor"
+          strokeWidth="2.25"
+          strokeLinejoin="round"
+        >
+          <path d="M12 20.5C5 15.5 2.5 12 2.5 8.5a4.75 4.75 0 0 1 9.5-1.4 4.75 4.75 0 0 1 9.5 1.4c0 3.5-2.5 7-9.5 12z" />
+        </svg>
+      </GlassButton>
+    </>
   );
 }
 ```
 
-recipes/GlassButton.tsx
+src/recipes/GlassButton.tsx
 
 ```tsx
 "use client";
 import type { ComponentPropsWithoutRef } from "react";
 import { LiquidGlass } from "react-glaze";
 import styles from "./GlassButton.module.css";
+import { LOOKS, type Look } from "./looks";
 
-type Props = Omit<ComponentPropsWithoutRef<"button">, "color" | "onError">;
+type Props = Omit<ComponentPropsWithoutRef<"button">, "color" | "onError"> & {
+  look?: Look;
+  /** A circle for one icon. Give it an aria-label. */
+  round?: boolean;
+};
 
-export function GlassButton({ className = "", ...props }: Props) {
+export function GlassButton({
+  look = LOOKS.daylight,
+  round = false,
+  className = "",
+  style,
+  ...props
+}: Props) {
   return (
     <LiquidGlass
       as="button"
       type="button"
-      preset="frosted"
-      transmission={0.5}
-      shape="pill"
+      {...look.glass}
+      shape={round ? "circle" : "pill"}
       pressLift={0.14}
-      className={`${styles.button} ${className}`}
+      className={`${styles.button} ${round ? styles.round : ""} ${className}`}
+      style={{ ...look.colors, ...style }}
       {...props}
     />
   );
 }
 ```
 
-recipes/GlassButton.module.css
+src/recipes/GlassButton.module.css
 
 ```css
 .button {
@@ -175,18 +334,23 @@ recipes/GlassButton.module.css
   padding: 0 22px;
   border: 0;
   /* Visible until the glass is drawn, and when it cannot be drawn. */
-  background: rgb(255 255 255 / 0.8);
-  color: #111;
+  background: var(--fallback);
+  color: var(--text);
   font: 600 17px/1.2 system-ui, sans-serif;
   cursor: pointer;
 }
+.round {
+  width: 48px;
+  padding: 0;
+}
+/* A white and a blue ring, so one of them shows on any photo. */
 .button:focus-visible {
   outline: 3px solid #fff;
   outline-offset: 3px;
   box-shadow: 0 0 0 9px #0a5bd3;
 }
 .button:disabled {
-  color: rgb(17 17 17 / 0.45);
+  color: color-mix(in srgb, var(--text) 45%, transparent);
   cursor: default;
 }
 ```
@@ -195,6 +359,10 @@ recipes/GlassButton.module.css
 
 The same pill for navigation. It is a real link with an address.
 
+```tsx
+<GlassLink look={LOOKS.daylight} href="/places">All places</GlassLink>
+```
+
 - Do not set pressLift on a link. It has no effect outside a button.
 - With a router link such as next/link, put the glass inside it: <Link href="/places"><LiquidGlass as="span">Places</LiquidGlass></Link>. Move the class name to the span, and use .link:hover and a:focus-visible > .link for the states.
 
@@ -202,45 +370,55 @@ Do not use it: Inside a paragraph. Use an ordinary text link.
 
 Place it inside GlassScene, or over your own picture.
 
-recipes/examples/LinkExample.tsx
+src/recipes/examples/LinkExample.tsx
 
 ```tsx
 import { GlassLink } from "../GlassLink";
+import type { Look } from "../looks";
 
-export function LinkExample() {
+export function LinkExample({ look }: { look?: Look }) {
   return (
-    <GlassLink href="/showcase">
-      Open the showcase
+    <GlassLink look={look} href="/components">
+      Open the studio
       <span aria-hidden="true">→</span>
     </GlassLink>
   );
 }
 ```
 
-recipes/GlassLink.tsx
+src/recipes/GlassLink.tsx
 
 ```tsx
 import type { ComponentPropsWithoutRef } from "react";
 import { LiquidGlass } from "react-glaze";
 import styles from "./GlassLink.module.css";
+import { LOOKS, type Look } from "./looks";
 
-type Props = Omit<ComponentPropsWithoutRef<"a">, "color" | "onError"> & { href: string };
+type Props = Omit<ComponentPropsWithoutRef<"a">, "color" | "onError"> & {
+  href: string;
+  look?: Look;
+};
 
-export function GlassLink({ className = "", ...props }: Props) {
+export function GlassLink({
+  look = LOOKS.daylight,
+  className = "",
+  style,
+  ...props
+}: Props) {
   return (
     <LiquidGlass
       as="a"
-      preset="frosted"
-      transmission={0.5}
+      {...look.glass}
       shape="pill"
       className={`${styles.link} ${className}`}
+      style={{ ...look.colors, ...style }}
       {...props}
     />
   );
 }
 ```
 
-recipes/GlassLink.module.css
+src/recipes/GlassLink.module.css
 
 ```css
 .link {
@@ -250,8 +428,8 @@ recipes/GlassLink.module.css
   min-height: 48px;
   padding: 0 22px;
   /* Visible until the glass is drawn, and when it cannot be drawn. */
-  background: rgb(255 255 255 / 0.8);
-  color: #111;
+  background: var(--fallback);
+  color: var(--text);
   font: 600 17px/1.2 system-ui, sans-serif;
   text-decoration: none;
 }
@@ -259,6 +437,7 @@ recipes/GlassLink.module.css
   text-decoration: underline;
   text-underline-offset: 4px;
 }
+/* A white and a blue ring, so one of them shows on any photo. */
 .link:focus-visible {
   outline: 3px solid #fff;
   outline-offset: 3px;
@@ -270,48 +449,63 @@ recipes/GlassLink.module.css
 
 White at rest and clear glass while you hold it, like the slider in iOS 26. An invisible native range input does the work.
 
+```tsx
+<GlassSlider look={LOOKS.daylight} label="Volume" value={volume} onValueChange={setVolume} />
+```
+
 - Arrow keys, Home, End, touch, forms and screen readers come from the input.
 - The thumb is 37 by 24 pixels and grows by 55% while held. CSS does the lift, because pressLift only listens to a button.
 - getBackdrop draws the track for the glass. The automatic copy of the page is always a few frames late, and the blue part would trail behind the thumb.
-- Set surface to the solid color behind the slider. Transparent pixels become black in the glass.
+- The glass must know the solid color behind the slider. It uses --card from the look. If your card has another color, pass it as surface.
+- label is only for screen readers. Put your own text beside the slider, as in the example.
+- Pass valueText when the number alone says too little. From 0 to 100: `${value}%`. From 0 to 1: `${Math.round(value * 100)}%`.
 - For glass at rest too, remove the cover element.
 
 Do not use it: Directly on a photo. This recipe needs a solid color behind it. Put the slider on a solid card.
 
-Place it on a solid card with the color #f2f2f7, or change the colors to match yours.
+Place it on a solid card: background look.colors["--card"], text look.colors["--text"].
 
-recipes/examples/SliderExample.tsx
+src/recipes/examples/SliderExample.tsx
 
 ```tsx
 "use client";
 import { useState } from "react";
 import { GlassSlider } from "../GlassSlider";
+import type { Look } from "../looks";
 
-export function SliderExample() {
+export function SliderExample({ look }: { look?: Look }) {
   const [volume, setVolume] = useState(40);
   return (
     <div style={{ width: "min(100%, 320px)" }}>
+      {/* The slider has the same name, so this text is only for the eyes. */}
+      <div
+        aria-hidden="true"
+        style={{ display: "flex", justifyContent: "space-between" }}
+      >
+        <span>Volume</span>
+        <span>{volume}%</span>
+      </div>
       <GlassSlider
+        look={look}
         label="Volume"
         value={volume}
+        valueText={`${volume}%`}
         onValueChange={setVolume}
-        surface="#f2f2f7"
       />
     </div>
   );
 }
 ```
 
-recipes/GlassSlider.tsx
+src/recipes/GlassSlider.tsx
 
 ```tsx
 "use client";
 import { useCallback, useRef, type CSSProperties } from "react";
 import { LiquidGlass } from "react-glaze";
 import styles from "./GlassSlider.module.css";
+import { LOOKS, type Look } from "./looks";
 
-const FILL = "#0a7aff";
-const RAIL = "#c9c9ce";
 const THUMB = 37; // The same width as in the CSS file.
 const TRACK = 6;
 const MARGIN = 24; // Room for the lifted thumb outside the slider.
@@ -324,6 +518,9 @@ type Props = {
   max?: number;
   step?: number;
   disabled?: boolean;
+  /** Read aloud instead of the number, such as "40%". */
+  valueText?: string;
+  look?: Look;
   /** The solid color behind the slider. The glass shows this color. */
   surface?: string;
 };
@@ -336,8 +533,12 @@ export function GlassSlider({
   max = 100,
   step = 1,
   disabled,
-  surface = "#ffffff",
+  valueText,
+  look = LOOKS.daylight,
+  surface = look.colors["--card"],
 }: Props) {
+  const fill = look.colors["--accent"];
+  const rail = look.colors["--rail"];
   const input = useRef<HTMLInputElement>(null);
   const picture = useRef<{
     image: HTMLCanvasElement;
@@ -345,7 +546,7 @@ export function GlassSlider({
     revision: number;
   }>(null);
 
-  // The glass asks for this picture on every visible frame, so the blue part
+  // The glass asks for this picture on every visible frame, so the filled part
   // follows the finger without waiting for a new capture of the page.
   const getBackdrop = useCallback(() => {
     if (!input.current) return null;
@@ -360,7 +561,15 @@ export function GlassSlider({
     const position = max > min ? (valueAsNumber - min) / (max - min) : 0;
     const width = box.width + MARGIN * 2;
     const height = box.height + MARGIN * 2;
-    const key = [width, height, position, surface, devicePixelRatio].join();
+    const key = [
+      width,
+      height,
+      position,
+      surface,
+      fill,
+      rail,
+      devicePixelRatio,
+    ].join();
     if (key !== current.key) {
       const { image } = current;
       image.width = Math.round(width * devicePixelRatio);
@@ -374,9 +583,9 @@ export function GlassSlider({
       context.beginPath();
       context.roundRect(MARGIN, (height - TRACK) / 2, box.width, TRACK, 3);
       context.clip();
-      context.fillStyle = RAIL;
+      context.fillStyle = rail;
       context.fillRect(0, 0, width, height);
-      context.fillStyle = FILL;
+      context.fillStyle = fill;
       const end = position * (box.width - THUMB) + THUMB / 2;
       context.fillRect(0, 0, MARGIN + end, height);
       current.key = key;
@@ -392,16 +601,15 @@ export function GlassSlider({
         height,
       },
     };
-  }, [min, max, surface]);
+  }, [min, max, surface, fill, rail]);
 
   return (
     <div
       className={styles.slider}
       style={
         {
+          ...look.colors,
           "--position": max > min ? (value - min) / (max - min) : 0,
-          "--fill": FILL,
-          "--rail": RAIL,
         } as CSSProperties
       }
     >
@@ -410,6 +618,7 @@ export function GlassSlider({
         ref={input}
         type="range"
         aria-label={label}
+        aria-valuetext={valueText}
         className={styles.input}
         min={min}
         max={max}
@@ -422,6 +631,7 @@ export function GlassSlider({
       <LiquidGlass
         as="span"
         preset="slider-study"
+        enabled={look.glass.enabled}
         getBackdrop={getBackdrop}
         className={styles.thumb}
         aria-hidden="true"
@@ -433,7 +643,7 @@ export function GlassSlider({
 }
 ```
 
-recipes/GlassSlider.module.css
+src/recipes/GlassSlider.module.css
 
 ```css
 .slider {
@@ -472,7 +682,7 @@ recipes/GlassSlider.module.css
   position: absolute;
   inset: 19px 0;
   border-radius: 3px;
-  background: linear-gradient(var(--fill), var(--fill)) no-repeat 0 /
+  background: linear-gradient(var(--accent), var(--accent)) no-repeat 0 /
     calc(var(--start) + var(--thumb) / 2) var(--rail);
 }
 .thumb {
@@ -502,7 +712,7 @@ recipes/GlassSlider.module.css
   opacity: 0;
 }
 .input:focus-visible ~ .thumb {
-  outline: 3px solid #0a5bd3;
+  outline: 3px solid var(--focus);
   outline-offset: 3px;
 }
 .input:disabled {
@@ -537,26 +747,33 @@ recipes/GlassSlider.module.css
 
 The same thumb on a native checkbox. The label is part of the click area.
 
+```tsx
+<GlassSwitch look={LOOKS.daylight} label="Wi-Fi" checked={wifi} onCheckedChange={setWifi} />
+```
+
 - Space, forms and screen readers come from the checkbox. role="switch" makes it read as on or off.
 - The track does not change while the thumb is held, so the automatic copy is fast enough and getBackdrop is not needed.
-- Give the switch a solid parent, such as a card or a settings row.
+- Give the switch a solid parent, such as a card or a settings row. --card and --text in the look are made for it.
+- It turns on a tap or a click. Dragging the thumb does not move it, unlike the switch in iOS.
 
 Do not use it: In long settings lists with dozens of switches. Use the CSS without the glass thumb, since it looks the same at rest.
 
-Place it on a solid card with the color #f2f2f7, or change the colors to match yours.
+Place it on a solid card: background look.colors["--card"], text look.colors["--text"].
 
-recipes/examples/SwitchExample.tsx
+src/recipes/examples/SwitchExample.tsx
 
 ```tsx
 "use client";
 import { useState } from "react";
 import { GlassSwitch } from "../GlassSwitch";
+import type { Look } from "../looks";
 
-export function SwitchExample() {
+export function SwitchExample({ look }: { look?: Look }) {
   const [enabled, setEnabled] = useState(true);
   return (
     <div style={{ width: "min(100%, 320px)" }}>
       <GlassSwitch
+        look={look}
         label="Notifications"
         checked={enabled}
         onCheckedChange={setEnabled}
@@ -566,18 +783,20 @@ export function SwitchExample() {
 }
 ```
 
-recipes/GlassSwitch.tsx
+src/recipes/GlassSwitch.tsx
 
 ```tsx
 "use client";
 import { LiquidGlass } from "react-glaze";
 import styles from "./GlassSwitch.module.css";
+import { LOOKS, type Look } from "./looks";
 
 type Props = {
   label: string;
   checked: boolean;
   onCheckedChange: (checked: boolean) => void;
   disabled?: boolean;
+  look?: Look;
 };
 
 export function GlassSwitch({
@@ -585,9 +804,10 @@ export function GlassSwitch({
   checked,
   onCheckedChange,
   disabled,
+  look = LOOKS.daylight,
 }: Props) {
   return (
-    <label className={styles.row}>
+    <label className={styles.row} style={look.colors}>
       {label}
       <span className={styles.switch}>
         {/* The native checkbox is the track. It owns keyboard and form behavior. */}
@@ -602,6 +822,7 @@ export function GlassSwitch({
         <LiquidGlass
           as="span"
           preset="slider-study"
+          enabled={look.glass.enabled}
           className={styles.thumb}
           aria-hidden="true"
         >
@@ -613,7 +834,7 @@ export function GlassSwitch({
 }
 ```
 
-recipes/GlassSwitch.module.css
+src/recipes/GlassSwitch.module.css
 
 ```css
 .row {
@@ -638,15 +859,15 @@ recipes/GlassSwitch.module.css
   height: 100%;
   margin: 0;
   border-radius: 14px;
-  background: #c9c9ce;
+  background: var(--rail);
   cursor: inherit;
   transition: background-color 0.25s;
 }
 .input:checked {
-  background: #248a3d;
+  background: var(--accent);
 }
 .input:focus-visible {
-  outline: 3px solid #0a5bd3;
+  outline: 3px solid var(--focus);
   outline-offset: 3px;
 }
 .thumb {
@@ -708,52 +929,69 @@ recipes/GlassSwitch.module.css
 
 One glass surface that holds ordinary links. The current page has a plain fill.
 
+```tsx
+<GlassNavbar look={LOOKS.daylight} label="Main" items={items} current="/" />
+```
+
 - nav is not a value for as, so wrap the glass in a nav element.
 - aria-current marks the page for screen readers and for the style.
-- The pill is sticky and stays inside its parent. Place it as a direct child of the section it should follow.
+- The pill is sticky while its parent is on screen, so the parent must be taller than the pill. No element between it and the page may have overflow: hidden, auto or scroll. GlassScene uses overflow: clip for this reason.
+- To keep the pill on screen after the photo has scrolled away, put it before the scene instead of inside it. Give both one parent with an opaque background, and pull the scene up under the pill with margin-top: -52px, which is the height of the pill.
+- Set scroll-padding-top: 88px on html, so that a focused element does not end up under the pill.
+- It follows the scroll of the page. A scrolling box inside the page is not supported.
 - With a client router, replace the a element with the router's link.
 
 Do not use it: With more than about five items, or when the labels do not fit on a phone. Use LiquidGlassMenu instead.
 
 Place it inside GlassScene, or over your own picture.
 
-recipes/examples/NavbarExample.tsx
+src/recipes/examples/NavbarExample.tsx
 
 ```tsx
 import { GlassNavbar } from "../GlassNavbar";
+import type { Look } from "../looks";
 
 const items = [
+  { href: "/", label: "Home" },
   { href: "/guides", label: "Guides" },
   { href: "/components", label: "Studio" },
-  { href: "/showcase", label: "Showcase" },
 ];
 
-export function NavbarExample() {
-  return <GlassNavbar label="Example" items={items} current="/guides" />;
+export function NavbarExample({ look }: { look?: Look }) {
+  return (
+    <GlassNavbar look={look} label="Example" items={items} current="/guides" />
+  );
 }
 ```
 
-recipes/GlassNavbar.tsx
+src/recipes/GlassNavbar.tsx
 
 ```tsx
 import { LiquidGlass } from "react-glaze";
 import styles from "./GlassNavbar.module.css";
+import { LOOKS, type Look } from "./looks";
 
 type Props = {
   label: string;
   items: readonly { href: string; label: string }[];
   /** The href of the current page. */
   current: string;
+  look?: Look;
 };
 
-export function GlassNavbar({ label, items, current }: Props) {
+export function GlassNavbar({
+  label,
+  items,
+  current,
+  look = LOOKS.daylight,
+}: Props) {
   return (
     <nav aria-label={label} className={styles.nav}>
       <LiquidGlass
-        preset="frosted"
-        transmission={0.4}
+        {...look.glass}
         shape="pill"
         className={styles.pill}
+        style={look.colors}
       >
         {items.map((item) => (
           <a
@@ -771,15 +1009,18 @@ export function GlassNavbar({ label, items, current }: Props) {
 }
 ```
 
-recipes/GlassNavbar.module.css
+src/recipes/GlassNavbar.module.css
 
 ```css
 .nav {
+  /* Sticks while the parent is on screen. Give the parent the height to scroll. */
   position: sticky;
   top: 16px;
   z-index: 10;
   display: flex;
+  align-self: start;
   justify-content: center;
+  width: 100%;
   /* Only the pill takes clicks, not the empty space beside it. */
   pointer-events: none;
 }
@@ -788,8 +1029,8 @@ recipes/GlassNavbar.module.css
   max-width: 100%;
   padding: 4px;
   /* Visible until the glass is drawn, and when it cannot be drawn. */
-  background: rgb(255 255 255 / 0.8);
-  color: #111;
+  background: var(--fallback);
+  color: var(--text);
   font: 600 15px/1.2 system-ui, sans-serif;
   pointer-events: auto;
 }
@@ -803,14 +1044,14 @@ recipes/GlassNavbar.module.css
   text-decoration: none;
 }
 .item:hover {
-  background: rgb(0 0 0 / 0.06);
+  background: var(--hover);
 }
 /* The selection is a plain fill. Do not put glass on glass. */
 .item[aria-current] {
-  background: rgb(0 0 0 / 0.12);
+  background: var(--selected);
 }
 .item:focus-visible {
-  outline: 3px solid #0a5bd3;
+  outline: 3px solid var(--focus);
   outline-offset: -3px;
 }
 @media (max-width: 400px) {
@@ -830,25 +1071,31 @@ recipes/GlassNavbar.module.css
 
 A short card over a photo or map, with a solid button in it.
 
+```tsx
+<GlassPanel look={LOOKS.daylight} title="Funningur">A village between green hills.</GlassPanel>
+```
+
+- The title is an h3. Change it to the level that fits your page.
 - Leave jelly and pressLift at 0. A panel should not move when you touch it.
 - The corner of the button is the panel radius minus the padding: 28 - 20 = 8. The curves then follow each other.
-- A lower transmission makes the panel whiter. 0.4 suits body text.
+- For more body text, lower transmission in the look. The panel gets closer to a solid color.
 
 Do not use it: For cards in a feed, dialogs with forms, or more than a few lines of text. Use a solid surface.
 
 Place it inside GlassScene, or over your own picture.
 
-recipes/examples/PanelExample.tsx
+src/recipes/examples/PanelExample.tsx
 
 ```tsx
 "use client";
 import { useState } from "react";
 import { GlassPanel } from "../GlassPanel";
+import type { Look } from "../looks";
 
-export function PanelExample() {
+export function PanelExample({ look }: { look?: Look }) {
   const [added, setAdded] = useState(false);
   return (
-    <GlassPanel title="Funningur">
+    <GlassPanel look={look} title="Funningur">
       <p>A village between steep green hills.</p>
       <button type="button" onClick={() => setAdded(!added)}>
         {added ? "Remove from trip" : "Add to trip"}
@@ -858,26 +1105,27 @@ export function PanelExample() {
 }
 ```
 
-recipes/GlassPanel.tsx
+src/recipes/GlassPanel.tsx
 
 ```tsx
 import { useId, type ReactNode } from "react";
 import { LiquidGlass } from "react-glaze";
 import styles from "./GlassPanel.module.css";
+import { LOOKS, type Look } from "./looks";
 
-type Props = { title: string; children: ReactNode };
+type Props = { title: string; children: ReactNode; look?: Look };
 
-export function GlassPanel({ title, children }: Props) {
+export function GlassPanel({ title, children, look = LOOKS.daylight }: Props) {
   const id = useId();
   return (
     <LiquidGlass
       as="section"
-      preset="frosted"
-      transmission={0.4}
+      {...look.glass}
       shape="rounded"
       radius={28}
       aria-labelledby={id}
       className={styles.panel}
+      style={look.colors}
     >
       <h3 id={id} className={styles.title}>
         {title}
@@ -888,7 +1136,7 @@ export function GlassPanel({ title, children }: Props) {
 }
 ```
 
-recipes/GlassPanel.module.css
+src/recipes/GlassPanel.module.css
 
 ```css
 .panel {
@@ -896,8 +1144,8 @@ recipes/GlassPanel.module.css
   width: min(100%, 340px);
   padding: 20px;
   /* Visible until the glass is drawn, and when it cannot be drawn. */
-  background: rgb(255 255 255 / 0.85);
-  color: #111;
+  background: var(--fallback);
+  color: var(--text);
   font: 400 16px/1.5 system-ui, sans-serif;
 }
 .title {
@@ -916,14 +1164,14 @@ recipes/GlassPanel.module.css
   min-height: 48px;
   border: 0;
   border-radius: 8px;
-  background: #0a5bd3;
+  background: var(--accent);
   color: #fff;
   font: inherit;
   font-weight: 600;
   cursor: pointer;
 }
 .panel button:focus-visible {
-  outline: 3px solid #111;
+  outline: 3px solid var(--text);
   outline-offset: 3px;
 }
 ```
@@ -947,8 +1195,8 @@ All ordinary attributes, events and refs of the chosen element also work. Number
 | `edgeLight` | `number` | `1` | 0 to 2 | Strength of the colored light along the side and the lower edge. Contour only. | Lower it when the edge distracts from small text. Raise it on large, decorative surfaces. |
 | `rimLight` | `boolean \| Partial<RimLightSettings>` | `false` |  | Adds a thin white highlight that follows the mouse. true uses the defaults in the next table. | For one or two important controls on desktop. Touch and reduced motion get a fixed light. |
 | `roughness` | `number` | `0.015` | 0 to 1 | Blurs what is behind the glass. | 0.015 is clear, 0.1 to 0.25 is frosted. Raise it when a busy picture makes text hard to read. |
-| `transmission` | `number` | `1` | 0 to 1 | How much of the background comes through. The rest is filled with color. | The main control for contrast. Lower it to 0.5 with white and use dark text. |
-| `color` | `string` | `"#ffffff"` |  | Multiplies the background, and fills the part that transmission leaves out. Six-digit hex only. | Gray darkens the glass for white text. A brand color tints it. |
+| `transmission` | `number` | `1` | 0 to 1 | How much of the background comes through. The rest is filled with color. | For dark text on a light color. White at 0.45 is safe over any picture. |
+| `color` | `string` | `"#ffffff"` |  | Multiplies the background, and fills the part that transmission leaves out. Six-digit hex only. | The glass never gets lighter than this color, so #707070 or darker is safe for white text. |
 | `thickness` | `number` | `0.64` | 0 to 3 | How far the edge bends the background. | Lower it to about 0.45 on small controls. Raise it on large ones. |
 | `ior` | `number` | `1.29` | 1 to 2.333 | Refraction index. Bends the edge more, together with thickness. | Rarely. Change thickness first. 1 gives no bending in Contour. |
 | `depth` | `number` | `0.21` | 0.04 to 1 | Height of the curved edge. A higher value bends more. | Rarely. Change thickness first. |
@@ -966,7 +1214,7 @@ All ordinary attributes, events and refs of the chosen element also work. Number
 | `contentMode` | `"sharp" \| "refracted"` | `"sharp"` |  | sharp keeps your content above the glass. refracted bends it too, and is experimental. | Keep sharp for text and controls. |
 | `maxDpr` | `number` | `2` | 0.5 to 2 | Upper limit for the pixel density of the glass. | Lower it to about 1.5 on a very large surface that is slow. Below 1 looks pixelated. |
 | `onReady` | `() => void` |  |  | Called when the glass is first drawn, and again after recovery. | To fade something in. Never hide content while you wait for it. |
-| `onError` | `(error: Error) => void` |  |  | Called when the copy or the drawing fails. The glass is hidden and the element stays. | For logging. Your CSS background is the fallback. |
+| `onError` | `(error: Error) => void` |  |  | Called when the copy or the drawing fails. The glass is hidden and the element stays. | For logging. Your CSS background is the fallback. This replaces the native onError of the element, so leave the native type out when you pass props on. |
 | `onMetrics` | `(metrics: GlassMetrics) => void` |  |  | Reports counters about twice per second, including which backend is used. | While measuring. Leave it out in production. |
 
 ### rimLight object
@@ -1074,5 +1322,5 @@ Behavior, playback and limits: https://github.com/Stianlars1/react-glaze/blob/ma
 - Look at the glass over your lightest and darkest background.
 - Use only the keyboard. Focus must be visible on every control.
 - Turn on reduced motion. The lift must stop.
-- Set enabled={false} on the surface. The control must still be readable and work.
+- Set enabled: false in the glass of the look. Every control must still be readable and work.
 - Test in Safari as well as Chrome. iPhone Safari is experimental.

@@ -12,7 +12,8 @@ import {
 } from "../packages/react/dist/index.js";
 import {
   AVOID,
-  LOOKS,
+  LOOK_NOTES,
+  LOOK_RULES,
   PRESET_NOTES,
   RECIPES,
   RULES,
@@ -206,8 +207,8 @@ const table = (list) =>
   ].join("\n");
 const bullets = (list) => list.map((item) => `- ${item}`).join("\n");
 const fence = (path) => {
-  const name = path.split("/").slice(3).join("/");
-  return `${name}\n\n\`\`\`${path.endsWith("css") ? "css" : "tsx"}\n${read(path).trim()}\n\`\`\``;
+  const name = path.replace("apps/demo/", "");
+  return `${name}\n\n\`\`\`${path.split(".").pop()}\n${read(path).trim()}\n\`\`\``;
 };
 const recipeFiles = (recipe) => [
   `apps/demo/src/recipes/examples/${recipe.example}.tsx`,
@@ -244,13 +245,15 @@ ${bullets(RULES)}
 
 ${bullets(AVOID)}
 
-## Three looks
+## Looks
 
-| Look | Props | Text color | Use |
-| --- | --- | --- | --- |
-${LOOKS.map((look) => `| ${look.name} | ${code(look.props)} | ${look.text} | ${look.use} |`).join("\n")}
+${bullets(LOOK_RULES)}
 
-To follow a light and dark theme, choose the props from the theme in your own code. The glass does not read prefers-color-scheme.
+| Look | Use |
+| --- | --- |
+${Object.entries(LOOK_NOTES).map(([name, look]) => `| ${code(name)} | ${look.use} |`).join("\n")}
+
+${fence("apps/demo/src/recipes/looks.ts")}
 
 ## Presets
 
@@ -262,7 +265,7 @@ ${presets}
 
 ### Scene
 
-Button, link, navbar and panel need a picture behind them. This is a bounded, opaque parent for them. The glass finds it by itself.
+Button, link, navbar and panel need a picture behind them. This is a bounded, opaque ancestor for one or more of them. The glass finds it by itself. Change min-height, padding and border-radius in the CSS to fit your page.
 
 ${["tsx", "module.css"].map((type) => fence(`apps/demo/src/recipes/GlassScene.${type}`)).join("\n\n")}
 
@@ -271,6 +274,10 @@ ${RECIPES.map(
 
 ${recipe.summary}
 
+\`\`\`tsx
+${recipe.line}
+\`\`\`
+
 ${bullets(recipe.notes)}
 
 Do not use it: ${recipe.avoid}
@@ -278,7 +285,7 @@ Do not use it: ${recipe.avoid}
 ${
   recipe.scene === "photo"
     ? `Place it inside GlassScene, or over your own picture.`
-    : `Place it on a solid card with the color #f2f2f7, or change the colors to match yours.`
+    : `Place it on a solid card: background look.colors["--card"], text look.colors["--text"].`
 }
 
 ${recipeFiles(recipe).map(fence).join("\n\n")}`,
@@ -346,7 +353,7 @@ Behavior, playback and limits: https://github.com/Stianlars1/react-glaze/blob/ma
 - Look at the glass over your lightest and darkest background.
 - Use only the keyboard. Focus must be visible on every control.
 - Turn on reduced motion. The lift must stop.
-- Set enabled={false} on the surface. The control must still be readable and work.
+- Set enabled: false in the glass of the look. Every control must still be readable and work.
 - Test in Safari as well as Chrome. iPhone Safari is experimental.
 `;
 }

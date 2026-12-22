@@ -1,6 +1,7 @@
 .scene {
   position: relative;
-  overflow: hidden;
+  /* Not hidden: that would stop a sticky navbar inside the scene. */
+  overflow: clip;
   border-radius: 24px;
   /* Opaque: the glass copies the nearest ancestor with a solid background. */
   background-color: #33444f;
@@ -17,6 +18,8 @@
 .content {
   position: relative;
   display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
   align-items: center;
   justify-content: center;
   min-height: 320px;
