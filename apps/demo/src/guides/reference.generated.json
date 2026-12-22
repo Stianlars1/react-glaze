@@ -110,7 +110,7 @@
       "default": "1",
       "range": "0 to 1",
       "effect": "How much of the background comes through. The rest is filled with color.",
-      "when": "For dark text on a light color. White at 0.45 is safe over any picture."
+      "when": "For dark text on a light color. White at 0.45 with black text is safe over any picture."
     },
     {
       "name": "color",
@@ -126,7 +126,7 @@
       "default": "0.64",
       "range": "0 to 3",
       "effect": "How far the edge bends the background.",
-      "when": "Lower it to about 0.45 on small controls. Raise it on large ones."
+      "when": "Lower it to about 0.45 on small controls. With the default ior and depth, Contour bends no more above about 0.9."
     },
     {
       "name": "ior",

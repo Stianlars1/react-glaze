@@ -2,6 +2,7 @@
   box-sizing: border-box;
   width: min(100%, 340px);
   padding: 20px;
+  border-radius: 28px;
   /* Visible until the glass is drawn, and when it cannot be drawn. */
   background: var(--fallback);
   color: var(--text);
@@ -24,7 +25,7 @@
   border: 0;
   border-radius: 8px;
   background: var(--accent);
-  color: #fff;
+  color: var(--on-accent);
   font: inherit;
   font-weight: 600;
   cursor: pointer;
@@ -32,4 +33,10 @@
 .panel button:focus-visible {
   outline: 3px solid var(--text);
   outline-offset: 3px;
+}
+/* High contrast: the system chooses the colors, so hide the drawn glass. */
+@media (forced-colors: active) {
+  .panel > canvas {
+    display: none !important;
+  }
 }

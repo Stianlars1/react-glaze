@@ -17,7 +17,7 @@ export function CodeExample({
           {copied ? "Copied" : "Copy code"}
         </button>
       </div>
-      <pre>
+      <pre tabIndex={0} role="group" aria-label={label}>
         <code>{code}</code>
       </pre>
       {status === "failed" && (

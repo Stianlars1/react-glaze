@@ -10,7 +10,7 @@ Vercel Web Analytics measures the public demo's traffic and a small set of adopt
 | `install_command_copied` | None | Successful clipboard write on the landing page |
 | `playground_code_copied` | `format`: `jsx` or `json` | Successful clipboard write, including the legacy fallback |
 | `guide_copied` | `format`: `line`, `look` or `agent` | Successful clipboard write from a copy button under an example on `/guides`. The code blocks are not tracked |
-| `resource_link_clicked` | `destination`: `github` or `documentation` | Activation of the corresponding landing-page link |
+| `resource_link_clicked` | `destination`: `github`, `documentation` or `npm` | Activation of the corresponding landing-page link |
 
 Copying is an indication of interest, not proof of installation. No glass-setting changes, rendered frames, uploaded images or copied code contents are tracked. The npm package has no analytics dependency or telemetry.
 

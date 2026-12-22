@@ -255,6 +255,12 @@ ${Object.entries(LOOK_NOTES).map(([name, look]) => `| ${code(name)} | ${look.use
 
 ${fence("apps/demo/src/recipes/looks.ts")}
 
+### Looks from your own brand color
+
+Install tintful as a dev dependency. brandLooks("#7c3aed", "AA") returns light, dark, tinted, pale and clear. Run it in a build script and save the result, since the palette engine is large.
+
+${fence("apps/demo/src/guides/brand-looks.ts")}
+
 ## Presets
 
 | Preset | Use | Differs from liquid in |

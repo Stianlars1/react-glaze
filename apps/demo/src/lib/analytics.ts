@@ -10,7 +10,7 @@ export function redactAnalyticsUrl(event: BeforeSendEvent): BeforeSendEvent {
   return { ...event, url: url.toString() };
 }
 
-export type GuideCopy = "code" | "line" | "look" | "agent";
+export type GuideCopy = "line" | "look" | "agent";
 
 type DemoEvent =
   | { name: "install_command_copied" }

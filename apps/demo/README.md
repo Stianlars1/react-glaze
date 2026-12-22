@@ -17,7 +17,7 @@ Open http://127.0.0.1:8862.
 | `/components?component=glass` | Material/shape/rim editor, JSX/JSON export, shareable configuration and optional local save |
 | `/components?component=glass&study=slider` | Interactive slider reconstruction, local reference comparison and link to Apple’s presentation |
 | `/llms.txt` | Plain text integration guide for coding assistants |
-| `/guides` | Six runnable recipes, six looks, every prop, and copy buttons for people and agents |
+| `/guides` | Six runnable recipes, six looks plus your own brand color (palette by [tintful](https://www.npmjs.com/package/tintful), AA or AAA), every prop, and copy buttons for people and agents |
 | `/llms-full.txt` | The same recipes, looks and props in one generated text file |
 | `/showcase` | Permanent redirect to `/guides` |
 | `/components` | Interactive split actions, morphing menu, Liquid Glass editor and group/surface examples with copyable TSX |

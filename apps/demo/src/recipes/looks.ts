@@ -9,85 +9,119 @@ export interface Look {
   colors: CSSProperties & Record<`--${string}`, string>;
 }
 
-const darkText = {
-  "--text": "#111111",
-  "--hover": "rgb(0 0 0 / 0.05)",
-  "--selected": "rgb(0 0 0 / 0.1)",
-  "--focus": "#0a5bd3",
-  "--rail": "#c9c9ce",
-};
-const whiteText = {
-  "--text": "#ffffff",
-  "--hover": "rgb(0 0 0 / 0.12)",
-  "--selected": "rgb(0 0 0 / 0.24)",
-  "--focus": "#ffffff",
-  "--rail": "#6e6e73",
-};
-
+// The colors come from tintful, one brand color for each look. Text has a
+// contrast of at least 4.5:1 (WCAG AA) over any picture.
 export const LOOKS = {
-  /** White frosted glass. The usual choice in a light interface. */
+  /** White frosted glass. The usual choice in a light interface. From #0a6fe8. */
   daylight: {
-    glass: { preset: "frosted", transmission: 0.45, color: "#ffffff" },
+    glass: {
+      preset: "frosted",
+      color: "#ffffff",
+      transmission: 0.45,
+    },
     colors: {
-      ...darkText,
-      "--fallback": "rgb(255 255 255 / 0.85)",
-      "--accent": "#0a6fe8",
-      "--card": "#f2f2f7",
+      "--text": "#000000",
+      "--fallback": "#ffffffd9",
+      "--hover": "rgb(0 0 0 / 0.05)",
+      "--selected": "rgb(0 0 0 / 0.1)",
+      "--accent": "#0966d6",
+      "--on-accent": "#ffffff",
+      "--card": "#f2f3f5",
+      "--rail": "#747b84",
+      "--focus": "#1474ee",
     },
   },
-  /** Smoked glass for a dark interface. */
+  /** Smoked glass for a dark interface. From #0a6fe8. */
   midnight: {
-    glass: { preset: "frosted", color: "#595959" },
+    glass: {
+      preset: "frosted",
+      color: "#61666e",
+    },
     colors: {
-      ...whiteText,
-      "--hover": "rgb(255 255 255 / 0.07)",
-      "--selected": "rgb(255 255 255 / 0.14)",
-      "--fallback": "rgb(28 28 30 / 0.85)",
-      "--accent": "#0a6fe8",
-      "--card": "#1c1c1e",
+      "--text": "#ffffff",
+      "--fallback": "#0f0f11d9",
+      "--hover": "rgb(0 0 0 / 0.12)",
+      "--selected": "rgb(0 0 0 / 0.24)",
+      "--accent": "#2681fc",
+      "--on-accent": "#000000",
+      "--card": "#17181a",
+      "--rail": "#61666e",
+      "--focus": "#2681fc",
     },
   },
-  /** Blue glass for the one action that matters most. */
+  /** Blue glass for the one action that matters most. From #0a6fe8. */
   cobalt: {
-    glass: { preset: "frosted", transmission: 0.5, color: "#1f5fd6" },
+    glass: {
+      preset: "frosted",
+      color: "#0966d6",
+      transmission: 0.5,
+    },
     colors: {
-      ...whiteText,
-      "--fallback": "#1f5fd6",
-      "--accent": "#2f6fe4",
-      "--card": "#121a2b",
+      "--text": "#ffffff",
+      "--fallback": "#0966d6",
+      "--hover": "rgb(0 0 0 / 0.12)",
+      "--selected": "rgb(0 0 0 / 0.24)",
+      "--accent": "#2681fc",
+      "--on-accent": "#000000",
+      "--card": "#060f1e",
+      "--rail": "#61666e",
+      "--focus": "#2681fc",
     },
   },
-  /** Warm, burnt orange glass. */
+  /** Warm, burnt orange glass. From #b5441c. */
   ember: {
-    glass: { preset: "frosted", transmission: 0.5, color: "#b5441c" },
+    glass: {
+      preset: "frosted",
+      color: "#af4622",
+      transmission: 0.5,
+    },
     colors: {
-      ...whiteText,
-      "--fallback": "#b5441c",
-      "--accent": "#c94f1f",
-      "--card": "#231512",
+      "--text": "#ffffff",
+      "--fallback": "#af4622",
+      "--hover": "rgb(0 0 0 / 0.12)",
+      "--selected": "rgb(0 0 0 / 0.24)",
+      "--accent": "#d25e38",
+      "--on-accent": "#000000",
+      "--card": "#190b07",
+      "--rail": "#6c6462",
+      "--focus": "#d25e38",
     },
   },
-  /** Pale green glass with dark green text. */
+  /** Pale green glass with dark green text. From #2fbf8f. */
   mint: {
-    glass: { preset: "frosted", transmission: 0.35, color: "#c9f5e3" },
+    glass: {
+      preset: "frosted",
+      color: "#beecd7",
+      transmission: 0.25,
+    },
     colors: {
-      ...darkText,
-      "--text": "#06281c",
-      "--fallback": "rgb(201 245 227 / 0.9)",
-      "--accent": "#0b7a55",
-      "--focus": "#0b5a40",
-      "--rail": "#b9cfc6",
-      "--card": "#eaf6f1",
+      "--text": "#003622",
+      "--fallback": "#beecd7",
+      "--hover": "rgb(0 0 0 / 0.05)",
+      "--selected": "rgb(0 0 0 / 0.1)",
+      "--accent": "#008259",
+      "--on-accent": "#ffffff",
+      "--card": "#e8f8f0",
+      "--rail": "#757c79",
+      "--focus": "#009366",
     },
   },
-  /** Clear glass, dimmed enough for white text. The photo stays sharp. */
+  /** Clear glass, dimmed enough for white text. The photo stays sharp. From #0a6fe8. */
   crystal: {
-    glass: { preset: "liquid", color: "#707070" },
+    glass: {
+      preset: "liquid",
+      color: "#61666e",
+    },
     colors: {
-      ...whiteText,
-      "--fallback": "rgb(40 40 44 / 0.8)",
-      "--accent": "#0a6fe8",
-      "--card": "#1c1c1e",
+      "--text": "#ffffff",
+      "--fallback": "#0f0f11d9",
+      "--hover": "rgb(0 0 0 / 0.12)",
+      "--selected": "rgb(0 0 0 / 0.24)",
+      "--accent": "#2681fc",
+      "--on-accent": "#000000",
+      "--card": "#17181a",
+      "--rail": "#61666e",
+      "--focus": "#2681fc",
     },
   },
 } satisfies Record<string, Look>;

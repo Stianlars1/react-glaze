@@ -6,6 +6,8 @@ import ts from "typescript";
 import { buildGuides } from "../../../scripts/generate-llms.mjs";
 import { RECIPES, RULES } from "../src/guides/content.ts";
 import { agentPrompt, lookSource, recipeLine } from "../src/guides/prompt.ts";
+import { brandLooks, contrastOf } from "../src/guides/brand-looks.ts";
+import { buildLooks, PATH } from "../../../scripts/generate-looks.mjs";
 import { LOOKS } from "../src/recipes/looks.ts";
 
 const root = new URL("../../../", import.meta.url);
@@ -13,7 +15,10 @@ const read = (path) => readFileSync(new URL(path, root), "utf8");
 const { version } = JSON.parse(read("packages/react/package.json"));
 
 test("generated guide files match the package, the words and the recipes", () => {
-  for (const [path, expected] of Object.entries(buildGuides()))
+  for (const [path, expected] of Object.entries({
+    [PATH]: buildLooks(),
+    ...buildGuides(),
+  }))
     assert.ok(
       read(path) === expected,
       `${path} is out of date. Run pnpm llms:generate and commit the result.`,
@@ -44,6 +49,14 @@ test("the short file names the current version and only links to pages that exis
     );
 });
 
+const chosen = Object.entries(LOOKS).map(([name, look]) => ({
+  name,
+  code: `LOOKS.${name}`,
+  title: name,
+  use: "Test.",
+  look,
+}));
+
 test("the copied lines and looks compile against the recipes", () => {
   const folder = fileURLToPath(new URL("apps/demo/src/recipes/", root));
   const file = `${folder}copied.check.tsx`;
@@ -53,9 +66,9 @@ import { LOOKS, type Look } from "./looks";
 declare const volume: number, wifi: boolean;
 declare const setVolume: (value: number) => void, setWifi: (value: boolean) => void;
 declare const items: { href: string; label: string }[];
-${Object.keys(LOOKS).map(lookSource).join("\n")}
+${chosen.map(lookSource).join("\n")}
 export const looks: Look[] = [${Object.keys(LOOKS)}];
-export const lines = [${Object.keys(LOOKS).flatMap((look) => RECIPES.map((recipe) => recipeLine(recipe, look)))}];
+export const lines = [${chosen.flatMap((look) => RECIPES.map((recipe) => recipeLine(recipe, look)))}];
 `;
   const virtual = {
     [file]: code,
@@ -84,33 +97,56 @@ export const lines = [${Object.keys(LOOKS).flatMap((look) => RECIPES.map((recipe
 
 test("the agent prompt carries the code, the rules and the chosen look", () => {
   const files = [{ name: "looks.ts", code: "export const LOOKS = {};" }];
-  const text = agentPrompt(RECIPES[0], files, "ember");
+  const text = agentPrompt(RECIPES[0], files, chosen.find(({ name }) => name === "ember"));
   assert.match(text, /look=\{LOOKS\.ember\}/);
   assert.match(text, /```ts\nexport const LOOKS = \{\};\n```/);
   for (const note of [...RULES, ...RECIPES[0].notes]) assert.ok(text.includes(note));
 });
 
-// WCAG contrast of the look's own colors. The glass itself is measured in a
-// browser, since its brightness depends on the shader and the picture.
-test("text keeps 4.5:1 on the solid colors of every look", () => {
-  const luminance = (hex) => {
-    const [r, g, b] = [1, 3, 5].map((at) => {
-      const value = parseInt(hex.slice(at, at + 2), 16) / 255;
-      return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
-    });
-    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+// The glass mixes the picture with its color. Black and white are the extremes.
+const over = (color, alpha, behind) =>
+  `#${[1, 3, 5]
+    .map((at) => {
+      const [top, under] = [color, behind].map((hex) => parseInt(hex.slice(at, at + 2), 16));
+      return Math.round(top * alpha + under * (1 - alpha)).toString(16).padStart(2, "0");
+    })
+    .join("")}`;
+function checkLook(name, { glass, colors }, minimum) {
+  const at = (a, b, least, what) => {
+    const found = contrastOf(a, b);
+    assert.ok(found >= least, `${name}, ${what}: ${found.toFixed(2)} is below ${least}`);
   };
-  const contrast = (a, b) => {
-    const [low, high] = [luminance(a), luminance(b)].sort((x, y) => x - y);
-    return (high + 0.05) / (low + 0.05);
-  };
-  for (const [name, { glass, colors }] of Object.entries(LOOKS)) {
-    assert.ok(contrast(colors["--text"], glass.color) >= 4.5, `${name}: glass`);
-    assert.ok(contrast(colors["--text"], colors["--card"]) >= 4.5, `${name}: card`);
-    assert.ok(contrast("#ffffff", colors["--accent"]) >= 4.5, `${name}: panel button`);
-    assert.ok(contrast(colors["--focus"], colors["--card"]) >= 3, `${name}: focus`);
-    assert.ok(contrast(colors["--accent"], colors["--card"]) >= 3, `${name}: accent`);
+  const alpha = (value) => Number(value.match(/\/ ([\d.]+)\)/)[1]);
+  const fallback = colors["--fallback"];
+  const opacity = fallback.length === 9 ? parseInt(fallback.slice(7), 16) / 255 : 1;
+  for (const picture of ["#000000", "#ffffff"]) {
+    // Multiplied by black is black, and by white is the color itself.
+    const lit = picture === "#000000" ? picture : glass.color;
+    const surfaces = {
+      glass: over(lit, glass.transmission ?? 1, glass.color),
+      fallback: over(fallback.slice(0, 7), opacity, picture),
+    };
+    for (const [surface, color] of Object.entries(surfaces)) {
+      at(colors["--text"], color, minimum, `${surface} over ${picture}`);
+      for (const state of ["--hover", "--selected"])
+        at(colors["--text"], over("#000000", alpha(colors[state]), color), minimum, `${state} on ${surface} over ${picture}`);
+    }
   }
+  at(colors["--text"], colors["--card"], minimum, "card");
+  at(colors["--on-accent"], colors["--accent"], minimum, "panel button");
+  for (const part of ["--focus", "--accent", "--rail"]) at(colors[part], colors["--card"], 3, part);
+}
+
+test("every look keeps its contrast over black and white", () => {
+  for (const [name, look] of Object.entries(LOOKS)) checkLook(name, look, 4.5);
+});
+
+test("looks from any brand color pass AA and AAA", () => {
+  for (const color of ["#0a6fe8", "#ffe600", "#000000", "#ffffff", "#7f7f7f", "#ff0033", "rebeccapurple"])
+    for (const [level, minimum] of [["AA", 4.5], ["AAA", 7]])
+      for (const [name, look] of Object.entries(brandLooks(color, level)))
+        checkLook(`${color} ${level} ${name}`, look, minimum);
+  assert.throws(() => brandLooks("not a color"));
 });
 
 test("the old showcase address moves permanently to the guides", async () => {

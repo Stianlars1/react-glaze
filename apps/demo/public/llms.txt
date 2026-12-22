@@ -31,7 +31,7 @@ export function Save({ onSave }: { onSave: () => void }) {
       style={{
         padding: "14px 22px",
         border: 0,
-        color: "#111",
+        color: "#000",
         background: "rgb(255 255 255 / 0.8)", // Shown when there is no GPU.
       }}
     >
@@ -55,9 +55,9 @@ Put it over a picture, inside an ancestor with an opaque background color. On a 
 ## Choose a look
 
 - The complete guide has six looks in one file, looks.ts. One object restyles all six controls: `<GlassButton look={LOOKS.midnight}>`.
-- Dark text: `preset="frosted" transmission={0.45}` with white glass, which is the default color of frosted. Text #111.
-- White text: `preset="frosted" color="#595959"`. The glass never gets lighter than its color, so white text is safe over any picture, at least 10 pixels from the bright edge.
-- Clear glass, for a symbol or a short label: `preset="liquid" color="#707070"` with white text.
+- Dark text: `preset="frosted" transmission={0.45}` with white glass, which is the default color of frosted. Text #000.
+- White text: `preset="frosted" color="#61666e"`. The glass never gets lighter than its color, so white text is safe over any picture, at least 10 pixels from the bright edge.
+- Clear glass, for a symbol or a short label: `preset="liquid" color="#61666e"` with white text.
 - Slider or switch thumb: `preset="slider-study"`.
 
 ## Other components

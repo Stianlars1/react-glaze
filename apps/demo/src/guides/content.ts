@@ -21,7 +21,7 @@ export const AVOID = [
   "Long text, tables and forms. Use a solid surface.",
   "A plain, single-color background. There is nothing to bend, and a CSS background looks the same for free.",
   "Many surfaces at once, such as every row in a list. Each one is drawn separately.",
-  "Behind video, an iframe or a cross-origin image without CORS. The browser does not let the glass read those pixels.",
+  "Over an iframe or a cross-origin image without CORS, because the browser does not let the glass read those pixels. Over video the glass only shows a still picture.",
   "On a surface with rotation, skew or perspective. The picture in the glass is then misaligned.",
   "A page-wide sticky bar over a very long page, such as an endless feed, unless you have tested it on a phone. The glass has to copy the whole page. A page of a few screens is fine.",
 ];
@@ -57,13 +57,13 @@ export const LOOK_NOTES = {
 export const LOOK_RULES = [
   "A look is one object: glass holds the props for LiquidGlass, colors holds CSS variables for the text, the fallback and the parts beside the glass. Every recipe takes it as look.",
   "White text: choose a glass color that already gives white 4.5:1, such as #707070 or darker. The glass multiplies the picture with its color, so it never gets lighter than that color. This works over any photo. Leave transmission at 1 or lower it for a stronger color.",
-  "Dark text: choose a light glass color and lower transmission, because the part it leaves out is filled with the color. White at 0.45 keeps #111 above 4.5:1 even over black.",
+  "Dark text: choose a light glass color and lower transmission, because the part it leaves out is filled with the color. White at 0.45 keeps black text above 4.5:1 even over black.",
   "frosted has transmission 1 until you set it.",
   "A selection fill changes the contrast too. The looks have one that is checked with the text on it.",
   "The edge of the glass has bright reflections that no color controls. Keep text at least 10 pixels away from it.",
   "To follow a light and dark theme, choose the look in your own code: look={dark ? LOOKS.midnight : LOOKS.daylight}. The glass does not read prefers-color-scheme. Every recipe is daylight until you pass a look.",
   "enabled: false in glass turns the glass off in every control that has the look. Use it to test the fallback, or for a setting in your app.",
-  "The rail of the slider and the switch is pale in daylight and mint, like in iOS. If your project needs 3:1 for graphics, set --rail to #8a8a8f there.",
+  "The solid colors come from one brand color through the npm package tintful. To make looks from your own color, enter it on https://react-glaze.app/guides, or run brandLooks from the file brand-looks.ts below in a build script. Choose AA (4.5:1) or AAA (7:1).",
 ];
 
 export const PRESET_NOTES = {
@@ -181,7 +181,7 @@ export const RECIPES: readonly Recipe[] = [
       "With a client router, replace the a element with the router's link.",
     ],
     avoid:
-      "With more than about five items, or when the labels do not fit on a phone. Use LiquidGlassMenu instead.",
+      "With more than about five items, or when the labels do not fit on a phone. Use a solid menu button that opens a list of links.",
   },
   {
     id: "panel",

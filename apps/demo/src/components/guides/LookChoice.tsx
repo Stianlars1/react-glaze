@@ -2,50 +2,211 @@
 import {
   createContext,
   useContext,
+  useEffect,
   useId,
+  useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
+import type { Contrast, Variant } from "@/guides/brand-looks";
 import { LOOK_NOTES } from "@/guides/content";
-import { LOOKS, type LookName } from "@/recipes/looks";
+import type { ChosenLook } from "@/guides/prompt";
+import { LOOKS, type Look, type LookName } from "@/recipes/looks";
 
-const LookContext = createContext<{
-  name: LookName;
-  choose: (name: LookName) => void;
-}>({ name: "daylight", choose: () => {} });
+type Choice = LookName | `brand${Capitalize<Variant>}`;
+type BrandLooks = Record<Variant, Look>;
 
-export const useLook = () => useContext(LookContext);
+const VARIANTS = {
+  brandLight: ["light", "Light", "White glass with your color in the controls."],
+  brandDark: ["dark", "Dark", "Smoked glass with your color in the controls."],
+  brandTinted: ["tinted", "Tinted", "Glass in your color, with white text."],
+  brandPale: ["pale", "Pale", "Glass in a pale shade of your color."],
+  brandClear: ["clear", "Clear", "Clear glass with your color in the controls."],
+} as const satisfies Record<string, readonly [Variant, string, string]>;
+type BrandChoice = keyof typeof VARIANTS;
+const isBrand = (choice: Choice): choice is BrandChoice => choice in VARIANTS;
+
+interface LookState extends ChosenLook {
+  choice: Choice;
+  choose: (choice: Choice) => void;
+  brand: BrandLooks | null;
+  setBrand: (looks: BrandLooks | null) => void;
+}
+const LookContext = createContext<LookState | null>(null);
+
+export function useLook() {
+  const state = useContext(LookContext);
+  if (!state) throw new Error("useLook needs a LookProvider.");
+  return state;
+}
 
 /** One choice for the whole page, so every control can be seen in one look. */
 export function LookProvider({ children }: { children: ReactNode }) {
-  const [name, choose] = useState<LookName>("daylight");
-  return <LookContext value={{ name, choose }}>{children}</LookContext>;
+  const [choice, choose] = useState<Choice>("daylight");
+  const [brand, setBrand] = useState<BrandLooks | null>(null);
+  const state = useMemo((): LookState => {
+    const shared = { choice, choose, brand, setBrand };
+    if (brand && isBrand(choice)) {
+      const [variant, title, use] = VARIANTS[choice];
+      return {
+        ...shared,
+        name: choice,
+        code: choice,
+        title,
+        use,
+        look: brand[variant],
+      };
+    }
+    const name = isBrand(choice) ? "daylight" : choice;
+    return {
+      ...shared,
+      name,
+      code: `LOOKS.${name}`,
+      ...LOOK_NOTES[name],
+      look: LOOKS[name],
+    };
+  }, [choice, brand]);
+  return <LookContext value={state}>{children}</LookContext>;
 }
 
-const names = Object.keys(LOOKS) as LookName[];
-
 export function LookPicker() {
-  const { name, choose } = useLook();
+  const { name, brand, choose } = useLook();
   const group = useId();
+  const options: [Choice, string, Look][] = [
+    ...(Object.keys(LOOKS) as LookName[]).map(
+      (key): [Choice, string, Look] => [key, LOOK_NOTES[key].title, LOOKS[key]],
+    ),
+    ...(brand
+      ? (Object.keys(VARIANTS) as BrandChoice[]).map(
+          (key): [Choice, string, Look] => [
+            key,
+            `Your ${VARIANTS[key][0]}`,
+            brand[VARIANTS[key][0]],
+          ],
+        )
+      : []),
+  ];
   return (
     <fieldset className="guides-choice">
       <legend>Look</legend>
-      {names.map((option) => (
-        <label key={option}>
+      {options.map(([key, title, look]) => (
+        <label key={key}>
           <input
             type="radio"
             name={group}
-            checked={name === option}
-            onChange={() => choose(option)}
+            checked={name === key}
+            onChange={() => choose(key)}
           />
           <span
             aria-hidden="true"
             className="guides-swatch"
-            style={{ background: LOOKS[option].glass.color }}
+            style={{ background: look.glass.color }}
           />
-          {LOOK_NOTES[option].title}
+          {title}
         </label>
       ))}
     </fieldset>
+  );
+}
+
+const HEX = /^#[\da-f]{6}$/i;
+
+/** Makes five looks from one color. The palette engine loads on first use. */
+export function BrandColor() {
+  const { choice, choose, setBrand } = useLook();
+  const [color, setColor] = useState("");
+  const [contrast, setContrast] = useState<Contrast>("AA");
+  const [failed, setFailed] = useState(false);
+  const worker = useRef<Worker>(null);
+  const wanted = useRef("");
+  const group = useId();
+
+  const receive = useRef<(looks: BrandLooks | null) => void>(undefined);
+  useEffect(() => {
+    receive.current = (looks) => {
+      setFailed(!looks);
+      if (!looks) return;
+      setBrand(looks);
+      if (!isBrand(choice)) choose("brandTinted");
+    };
+  });
+  useEffect(() => {
+    const value = color.trim();
+    wanted.current = value + contrast;
+    if (!value) return;
+    const timer = setTimeout(() => {
+      if (!worker.current) {
+        worker.current = new Worker(
+          new URL("./brand.worker.ts", import.meta.url),
+          { type: "module" },
+        );
+        worker.current.onmessage = ({ data }) => {
+          // Only the newest color counts. Older answers are thrown away.
+          if (data.color + data.contrast === wanted.current)
+            receive.current?.(data.looks);
+        };
+        worker.current.onerror = () => receive.current?.(null);
+      }
+      worker.current.postMessage({ color: value, contrast });
+    }, 200);
+    return () => clearTimeout(timer);
+  }, [color, contrast]);
+  useEffect(
+    () => () => {
+      worker.current?.terminate();
+      worker.current = null;
+    },
+    [],
+  );
+
+  return (
+    <div className="guides-brand">
+      <label className="guides-brand-color">
+        Your color
+        <span>
+          <input
+            type="color"
+            aria-label="Pick your color"
+            value={HEX.test(color) ? color : "#0a6fe8"}
+            onChange={(event) => setColor(event.target.value)}
+          />
+          <input
+            type="text"
+            aria-label="Your color as text"
+            aria-invalid={failed}
+            placeholder="#7c3aed"
+            autoComplete="off"
+            spellCheck={false}
+            value={color}
+            onChange={(event) => setColor(event.target.value)}
+          />
+        </span>
+      </label>
+      <fieldset className="guides-choice">
+        <legend>Text contrast</legend>
+        {(["AA", "AAA"] as const).map((level) => (
+          <label key={level}>
+            <input
+              type="radio"
+              name={group}
+              checked={contrast === level}
+              onChange={() => setContrast(level)}
+            />
+            {level}
+          </label>
+        ))}
+      </fieldset>
+      <p role="status">
+        {failed ? (
+          "That color cannot be read. Try a value such as #7c3aed."
+        ) : (
+          <>
+            One color gives five looks. The palette comes from{" "}
+            <a href="https://tintful.app">Tintful</a>.
+          </>
+        )}
+      </p>
+    </div>
   );
 }

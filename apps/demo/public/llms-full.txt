@@ -23,7 +23,7 @@ The recipes use CSS modules, which work without setup in Next.js and Vite. In Ne
 - Long text, tables and forms. Use a solid surface.
 - A plain, single-color background. There is nothing to bend, and a CSS background looks the same for free.
 - Many surfaces at once, such as every row in a list. Each one is drawn separately.
-- Behind video, an iframe or a cross-origin image without CORS. The browser does not let the glass read those pixels.
+- Over an iframe or a cross-origin image without CORS, because the browser does not let the glass read those pixels. Over video the glass only shows a still picture.
 - On a surface with rotation, skew or perspective. The picture in the glass is then misaligned.
 - A page-wide sticky bar over a very long page, such as an endless feed, unless you have tested it on a phone. The glass has to copy the whole page. A page of a few screens is fine.
 
@@ -31,13 +31,13 @@ The recipes use CSS modules, which work without setup in Next.js and Vite. In Ne
 
 - A look is one object: glass holds the props for LiquidGlass, colors holds CSS variables for the text, the fallback and the parts beside the glass. Every recipe takes it as look.
 - White text: choose a glass color that already gives white 4.5:1, such as #707070 or darker. The glass multiplies the picture with its color, so it never gets lighter than that color. This works over any photo. Leave transmission at 1 or lower it for a stronger color.
-- Dark text: choose a light glass color and lower transmission, because the part it leaves out is filled with the color. White at 0.45 keeps #111 above 4.5:1 even over black.
+- Dark text: choose a light glass color and lower transmission, because the part it leaves out is filled with the color. White at 0.45 keeps black text above 4.5:1 even over black.
 - frosted has transmission 1 until you set it.
 - A selection fill changes the contrast too. The looks have one that is checked with the text on it.
 - The edge of the glass has bright reflections that no color controls. Keep text at least 10 pixels away from it.
 - To follow a light and dark theme, choose the look in your own code: look={dark ? LOOKS.midnight : LOOKS.daylight}. The glass does not read prefers-color-scheme. Every recipe is daylight until you pass a look.
 - enabled: false in glass turns the glass off in every control that has the look. Use it to test the fallback, or for a setting in your app.
-- The rail of the slider and the switch is pale in daylight and mint, like in iOS. If your project needs 3:1 for graphics, set --rail to #8a8a8f there.
+- The solid colors come from one brand color through the npm package tintful. To make looks from your own color, enter it on https://react-glaze.app/guides, or run brandLooks from the file brand-looks.ts below in a build script. Choose AA (4.5:1) or AAA (7:1).
 
 | Look | Use |
 | --- | --- |
@@ -62,90 +62,279 @@ export interface Look {
   colors: CSSProperties & Record<`--${string}`, string>;
 }
 
-const darkText = {
-  "--text": "#111111",
-  "--hover": "rgb(0 0 0 / 0.05)",
-  "--selected": "rgb(0 0 0 / 0.1)",
-  "--focus": "#0a5bd3",
-  "--rail": "#c9c9ce",
-};
-const whiteText = {
-  "--text": "#ffffff",
-  "--hover": "rgb(0 0 0 / 0.12)",
-  "--selected": "rgb(0 0 0 / 0.24)",
-  "--focus": "#ffffff",
-  "--rail": "#6e6e73",
-};
-
+// The colors come from tintful, one brand color for each look. Text has a
+// contrast of at least 4.5:1 (WCAG AA) over any picture.
 export const LOOKS = {
-  /** White frosted glass. The usual choice in a light interface. */
+  /** White frosted glass. The usual choice in a light interface. From #0a6fe8. */
   daylight: {
-    glass: { preset: "frosted", transmission: 0.45, color: "#ffffff" },
+    glass: {
+      preset: "frosted",
+      color: "#ffffff",
+      transmission: 0.45,
+    },
     colors: {
-      ...darkText,
-      "--fallback": "rgb(255 255 255 / 0.85)",
-      "--accent": "#0a6fe8",
-      "--card": "#f2f2f7",
+      "--text": "#000000",
+      "--fallback": "#ffffffd9",
+      "--hover": "rgb(0 0 0 / 0.05)",
+      "--selected": "rgb(0 0 0 / 0.1)",
+      "--accent": "#0966d6",
+      "--on-accent": "#ffffff",
+      "--card": "#f2f3f5",
+      "--rail": "#747b84",
+      "--focus": "#1474ee",
     },
   },
-  /** Smoked glass for a dark interface. */
+  /** Smoked glass for a dark interface. From #0a6fe8. */
   midnight: {
-    glass: { preset: "frosted", color: "#595959" },
+    glass: {
+      preset: "frosted",
+      color: "#61666e",
+    },
     colors: {
-      ...whiteText,
-      "--hover": "rgb(255 255 255 / 0.07)",
-      "--selected": "rgb(255 255 255 / 0.14)",
-      "--fallback": "rgb(28 28 30 / 0.85)",
-      "--accent": "#0a6fe8",
-      "--card": "#1c1c1e",
+      "--text": "#ffffff",
+      "--fallback": "#0f0f11d9",
+      "--hover": "rgb(0 0 0 / 0.12)",
+      "--selected": "rgb(0 0 0 / 0.24)",
+      "--accent": "#2681fc",
+      "--on-accent": "#000000",
+      "--card": "#17181a",
+      "--rail": "#61666e",
+      "--focus": "#2681fc",
     },
   },
-  /** Blue glass for the one action that matters most. */
+  /** Blue glass for the one action that matters most. From #0a6fe8. */
   cobalt: {
-    glass: { preset: "frosted", transmission: 0.5, color: "#1f5fd6" },
+    glass: {
+      preset: "frosted",
+      color: "#0966d6",
+      transmission: 0.5,
+    },
     colors: {
-      ...whiteText,
-      "--fallback": "#1f5fd6",
-      "--accent": "#2f6fe4",
-      "--card": "#121a2b",
+      "--text": "#ffffff",
+      "--fallback": "#0966d6",
+      "--hover": "rgb(0 0 0 / 0.12)",
+      "--selected": "rgb(0 0 0 / 0.24)",
+      "--accent": "#2681fc",
+      "--on-accent": "#000000",
+      "--card": "#060f1e",
+      "--rail": "#61666e",
+      "--focus": "#2681fc",
     },
   },
-  /** Warm, burnt orange glass. */
+  /** Warm, burnt orange glass. From #b5441c. */
   ember: {
-    glass: { preset: "frosted", transmission: 0.5, color: "#b5441c" },
+    glass: {
+      preset: "frosted",
+      color: "#af4622",
+      transmission: 0.5,
+    },
     colors: {
-      ...whiteText,
-      "--fallback": "#b5441c",
-      "--accent": "#c94f1f",
-      "--card": "#231512",
+      "--text": "#ffffff",
+      "--fallback": "#af4622",
+      "--hover": "rgb(0 0 0 / 0.12)",
+      "--selected": "rgb(0 0 0 / 0.24)",
+      "--accent": "#d25e38",
+      "--on-accent": "#000000",
+      "--card": "#190b07",
+      "--rail": "#6c6462",
+      "--focus": "#d25e38",
     },
   },
-  /** Pale green glass with dark green text. */
+  /** Pale green glass with dark green text. From #2fbf8f. */
   mint: {
-    glass: { preset: "frosted", transmission: 0.35, color: "#c9f5e3" },
+    glass: {
+      preset: "frosted",
+      color: "#beecd7",
+      transmission: 0.25,
+    },
     colors: {
-      ...darkText,
-      "--text": "#06281c",
-      "--fallback": "rgb(201 245 227 / 0.9)",
-      "--accent": "#0b7a55",
-      "--focus": "#0b5a40",
-      "--rail": "#b9cfc6",
-      "--card": "#eaf6f1",
+      "--text": "#003622",
+      "--fallback": "#beecd7",
+      "--hover": "rgb(0 0 0 / 0.05)",
+      "--selected": "rgb(0 0 0 / 0.1)",
+      "--accent": "#008259",
+      "--on-accent": "#ffffff",
+      "--card": "#e8f8f0",
+      "--rail": "#757c79",
+      "--focus": "#009366",
     },
   },
-  /** Clear glass, dimmed enough for white text. The photo stays sharp. */
+  /** Clear glass, dimmed enough for white text. The photo stays sharp. From #0a6fe8. */
   crystal: {
-    glass: { preset: "liquid", color: "#707070" },
+    glass: {
+      preset: "liquid",
+      color: "#61666e",
+    },
     colors: {
-      ...whiteText,
-      "--fallback": "rgb(40 40 44 / 0.8)",
-      "--accent": "#0a6fe8",
-      "--card": "#1c1c1e",
+      "--text": "#ffffff",
+      "--fallback": "#0f0f11d9",
+      "--hover": "rgb(0 0 0 / 0.12)",
+      "--selected": "rgb(0 0 0 / 0.24)",
+      "--accent": "#2681fc",
+      "--on-accent": "#000000",
+      "--card": "#17181a",
+      "--rail": "#61666e",
+      "--focus": "#2681fc",
     },
   },
 } satisfies Record<string, Look>;
 
 export type LookName = keyof typeof LOOKS;
+```
+
+### Looks from your own brand color
+
+Install tintful as a dev dependency. brandLooks("#7c3aed", "AA") returns light, dark, tinted, pale and clear. Run it in a build script and save the result, since the palette engine is large.
+
+src/guides/brand-looks.ts
+
+```ts
+import { generateTheme, serializeTheme, versions } from "tintful";
+import type { Look } from "../recipes/looks.ts";
+
+/** AA asks for 4.5:1 between text and background, AAA for 7:1. */
+export type Contrast = "AA" | "AAA";
+export type Variant = "light" | "dark" | "tinted" | "pale" | "clear";
+
+type Tokens = Record<string, string>;
+
+/** Fractions of black that .hover and .selected lay over the glass. */
+const HOVER = { darkText: 0.05, whiteText: 0.12 };
+const SELECTED = { darkText: 0.1, whiteText: 0.24 };
+
+const channels = (hex: string) =>
+  [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16));
+const luminance = (rgb: number[]) => {
+  const [r, g, b] = rgb.map((value) => {
+    const part = value / 255;
+    return part <= 0.04045 ? part / 12.92 : ((part + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+};
+const ratio = (a: number[], b: number[]) => {
+  const [low, high] = [luminance(a), luminance(b)].sort((x, y) => x - y);
+  return (high + 0.05) / (low + 0.05);
+};
+export const contrastOf = (a: string, b: string) =>
+  ratio(channels(a), channels(b));
+
+/** Both modes of a tintful theme as plain hex values. */
+function themeTokens(brand: string, contrast: Contrast) {
+  const theme = generateTheme({
+    schemaVersion: versions.schema,
+    profiles: versions,
+    primary: { value: brand },
+    neutral: { kind: "derived", hue: "weak" },
+    contrast: { text: contrast === "AAA" ? "enhanced" : "standard" },
+  });
+  if (!theme.ok) throw new Error(theme.errors[0].message);
+  const output = serializeTheme(theme.theme, {
+    adapter: { id: "canonical", profile: "strict", version: "1" },
+    container: "json",
+    output: { colorSyntax: "hex", targetGamut: "srgb" },
+  });
+  if (!output.ok) throw new Error(output.errors[0].message);
+  if (output.qualityStatus === "fail")
+    throw new Error(`${brand} does not give a palette that passes ${contrast}.`);
+  const { content } = output.artifacts[0];
+  const modes = (
+    typeof content === "string" ? JSON.parse(content) : content
+  ) as Record<"light" | "dark", Tokens>;
+  /** Follows references such as {ramp.neutral.2} to the color itself. */
+  const read = (mode: "light" | "dark") => (name: string) => {
+    let value = modes[mode][name];
+    while (value?.startsWith("{")) value = modes[mode][value.slice(1, -1)];
+    if (!value) throw new Error(`tintful has no ${mode} ${name}.`);
+    return value;
+  };
+  return { light: read("light"), dark: read("dark") };
+}
+
+/**
+ * Five looks from one brand color. tintful checks the solid colors. The glass
+ * also shows a picture nobody knows, so it is checked against the worst one:
+ * white behind white text, and black behind dark text.
+ */
+export function brandLooks(
+  brand: string,
+  contrast: Contrast = "AA",
+): Record<Variant, Look> {
+  const minimum = contrast === "AAA" ? 7 : 4.5;
+  const { light, dark } = themeTokens(brand, contrast);
+
+  /** The clearest glass that keeps dark text readable over black. */
+  const clearest = (color: string, text: string) => {
+    for (let percent = 50; percent > 0; percent -= 5) {
+      const left = (1 - percent / 100) * (1 - SELECTED.darkText);
+      const worst = channels(color).map((value) => value * left);
+      if (ratio(worst, channels(text)) >= minimum) return percent / 100;
+    }
+    return 0;
+  };
+  /** The lightest gray that keeps white text readable over white. */
+  const gray = [9, 8, 7, 6, 5]
+    .map((step) => dark(`ramp.neutral.${step}`))
+    .find((color) => contrastOf(color, "#ffffff") >= minimum)!;
+
+  const colors = (
+    read: typeof light,
+    text: string,
+    fallback: string,
+    card: string,
+  ): Look["colors"] => {
+    const tone = read === light ? "darkText" : "whiteText";
+    return {
+      "--text": text,
+      "--fallback": fallback,
+      "--hover": `rgb(0 0 0 / ${HOVER[tone]})`,
+      "--selected": `rgb(0 0 0 / ${SELECTED[tone]})`,
+      "--accent": read("action.primary.solid"),
+      "--on-accent": read("action.primary.foreground"),
+      "--card": card,
+      "--rail": read("border.control"),
+      "--focus": read("focus.ring.outer"),
+    };
+  };
+  const ink = "#000000";
+  const deep = light("ramp.brand.primary.12");
+  const paleColor = light("ramp.brand.primary.4");
+  // The solid color of the light mode is made for white text.
+  const solid = [10, 11, 12]
+    .map((step) => light(`ramp.brand.primary.${step}`))
+    .find((color) => contrastOf(color, "#ffffff") >= minimum)!;
+  const smoke = `${dark("surface")}d9`;
+
+  return {
+    light: {
+      glass: {
+        preset: "frosted",
+        color: "#ffffff",
+        transmission: clearest("#ffffff", ink),
+      },
+      colors: colors(light, ink, "#ffffffd9", light("ramp.neutral.2")),
+    },
+    dark: {
+      glass: { preset: "frosted", color: gray },
+      colors: colors(dark, "#ffffff", smoke, dark("surfaceRaised")),
+    },
+    tinted: {
+      glass: { preset: "frosted", color: solid, transmission: 0.5 },
+      colors: colors(dark, "#ffffff", solid, dark("ramp.brand.primary.2")),
+    },
+    pale: {
+      glass: {
+        preset: "frosted",
+        color: paleColor,
+        transmission: clearest(paleColor, deep),
+      },
+      colors: colors(light, deep, paleColor, light("ramp.brand.primary.2")),
+    },
+    clear: {
+      glass: { preset: "liquid", color: gray },
+      colors: colors(dark, "#ffffff", smoke, dark("surfaceRaised")),
+    },
+  };
+}
 ```
 
 ## Presets
@@ -332,6 +521,7 @@ src/recipes/GlassButton.module.css
   gap: 8px;
   min-height: 48px;
   padding: 0 22px;
+  border-radius: 999px;
   border: 0;
   /* Visible until the glass is drawn, and when it cannot be drawn. */
   background: var(--fallback);
@@ -352,6 +542,12 @@ src/recipes/GlassButton.module.css
 .button:disabled {
   color: color-mix(in srgb, var(--text) 45%, transparent);
   cursor: default;
+}
+/* High contrast: the system chooses the colors, so hide the drawn glass. */
+@media (forced-colors: active) {
+  .button > canvas {
+    display: none !important;
+  }
 }
 ```
 
@@ -427,6 +623,7 @@ src/recipes/GlassLink.module.css
   gap: 8px;
   min-height: 48px;
   padding: 0 22px;
+  border-radius: 999px;
   /* Visible until the glass is drawn, and when it cannot be drawn. */
   background: var(--fallback);
   color: var(--text);
@@ -442,6 +639,12 @@ src/recipes/GlassLink.module.css
   outline: 3px solid #fff;
   outline-offset: 3px;
   box-shadow: 0 0 0 9px #0a5bd3;
+}
+/* High contrast: the system chooses the colors, so hide the drawn glass. */
+@media (forced-colors: active) {
+  .link > canvas {
+    display: none !important;
+  }
 }
 ```
 
@@ -691,6 +894,7 @@ src/recipes/GlassSlider.module.css
   left: var(--start);
   width: var(--thumb);
   height: 24px;
+  border-radius: 12px;
   /* Seen only while held without a GPU. The glass covers it. */
   background: rgb(255 255 255 / 0.7);
   box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.25);
@@ -876,6 +1080,7 @@ src/recipes/GlassSwitch.module.css
   left: 2px;
   width: 37px;
   height: 24px;
+  border-radius: 12px;
   /* Seen only while held without a GPU. The glass covers it. */
   background: rgb(255 255 255 / 0.7);
   box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.25);
@@ -941,7 +1146,7 @@ One glass surface that holds ordinary links. The current page has a plain fill.
 - It follows the scroll of the page. A scrolling box inside the page is not supported.
 - With a client router, replace the a element with the router's link.
 
-Do not use it: With more than about five items, or when the labels do not fit on a phone. Use LiquidGlassMenu instead.
+Do not use it: With more than about five items, or when the labels do not fit on a phone. Use a solid menu button that opens a list of links.
 
 Place it inside GlassScene, or over your own picture.
 
@@ -1028,6 +1233,7 @@ src/recipes/GlassNavbar.module.css
   display: flex;
   max-width: 100%;
   padding: 4px;
+  border-radius: 999px;
   /* Visible until the glass is drawn, and when it cannot be drawn. */
   background: var(--fallback);
   color: var(--text);
@@ -1050,16 +1256,22 @@ src/recipes/GlassNavbar.module.css
 .item[aria-current] {
   background: var(--selected);
 }
+/* A white and a blue ring, so one of them shows on any photo. */
 .item:focus-visible {
-  outline: 3px solid var(--focus);
+  outline: 3px solid #fff;
   outline-offset: -3px;
+  box-shadow: inset 0 0 0 6px #0a5bd3;
 }
 @media (max-width: 400px) {
   .item {
     padding: 0 13px;
   }
 }
+/* High contrast: the system chooses the colors, so hide the drawn glass. */
 @media (forced-colors: active) {
+  .pill > canvas {
+    display: none !important;
+  }
   .item[aria-current] {
     outline: 2px solid;
     outline-offset: -4px;
@@ -1143,6 +1355,7 @@ src/recipes/GlassPanel.module.css
   box-sizing: border-box;
   width: min(100%, 340px);
   padding: 20px;
+  border-radius: 28px;
   /* Visible until the glass is drawn, and when it cannot be drawn. */
   background: var(--fallback);
   color: var(--text);
@@ -1165,7 +1378,7 @@ src/recipes/GlassPanel.module.css
   border: 0;
   border-radius: 8px;
   background: var(--accent);
-  color: #fff;
+  color: var(--on-accent);
   font: inherit;
   font-weight: 600;
   cursor: pointer;
@@ -1173,6 +1386,12 @@ src/recipes/GlassPanel.module.css
 .panel button:focus-visible {
   outline: 3px solid var(--text);
   outline-offset: 3px;
+}
+/* High contrast: the system chooses the colors, so hide the drawn glass. */
+@media (forced-colors: active) {
+  .panel > canvas {
+    display: none !important;
+  }
 }
 ```
 
@@ -1195,9 +1414,9 @@ All ordinary attributes, events and refs of the chosen element also work. Number
 | `edgeLight` | `number` | `1` | 0 to 2 | Strength of the colored light along the side and the lower edge. Contour only. | Lower it when the edge distracts from small text. Raise it on large, decorative surfaces. |
 | `rimLight` | `boolean \| Partial<RimLightSettings>` | `false` |  | Adds a thin white highlight that follows the mouse. true uses the defaults in the next table. | For one or two important controls on desktop. Touch and reduced motion get a fixed light. |
 | `roughness` | `number` | `0.015` | 0 to 1 | Blurs what is behind the glass. | 0.015 is clear, 0.1 to 0.25 is frosted. Raise it when a busy picture makes text hard to read. |
-| `transmission` | `number` | `1` | 0 to 1 | How much of the background comes through. The rest is filled with color. | For dark text on a light color. White at 0.45 is safe over any picture. |
+| `transmission` | `number` | `1` | 0 to 1 | How much of the background comes through. The rest is filled with color. | For dark text on a light color. White at 0.45 with black text is safe over any picture. |
 | `color` | `string` | `"#ffffff"` |  | Multiplies the background, and fills the part that transmission leaves out. Six-digit hex only. | The glass never gets lighter than this color, so #707070 or darker is safe for white text. |
-| `thickness` | `number` | `0.64` | 0 to 3 | How far the edge bends the background. | Lower it to about 0.45 on small controls. Raise it on large ones. |
+| `thickness` | `number` | `0.64` | 0 to 3 | How far the edge bends the background. | Lower it to about 0.45 on small controls. With the default ior and depth, Contour bends no more above about 0.9. |
 | `ior` | `number` | `1.29` | 1 to 2.333 | Refraction index. Bends the edge more, together with thickness. | Rarely. Change thickness first. 1 gives no bending in Contour. |
 | `depth` | `number` | `0.21` | 0.04 to 1 | Height of the curved edge. A higher value bends more. | Rarely. Change thickness first. |
 | `dispersion` | `number` | `0.005` | 0 to 0.25 | Splits colors at the edge, like a prism. | 0.005 to 0.02. Use 0 when color fringes disturb text or a brand color. |

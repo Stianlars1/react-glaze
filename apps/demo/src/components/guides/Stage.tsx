@@ -1,7 +1,6 @@
 "use client";
 import Image from "next/image";
 import { useId, useState, type CSSProperties } from "react";
-import { LOOK_NOTES } from "@/guides/content";
 import { lookPrompt, lookSource } from "@/guides/prompt";
 import { ButtonExample } from "@/recipes/examples/ButtonExample";
 import { NavbarExample } from "@/recipes/examples/NavbarExample";
@@ -9,9 +8,9 @@ import { PanelExample } from "@/recipes/examples/PanelExample";
 import { SliderExample } from "@/recipes/examples/SliderExample";
 import { SwitchExample } from "@/recipes/examples/SwitchExample";
 import { GlassScene } from "@/recipes/GlassScene";
-import { LOOKS, type Look } from "@/recipes/looks";
+import type { Look } from "@/recipes/looks";
 import { CopyButton } from "./CopyButton";
-import { LookPicker, useLook } from "./LookChoice";
+import { BrandColor, LookPicker, useLook } from "./LookChoice";
 
 const BACKDROPS = [
   { name: "Village", src: "/images/funningur.jpg" },
@@ -28,8 +27,8 @@ export const cardStyle = ({ colors }: Look): CSSProperties => ({
 
 /** All six recipes together, in the chosen look. */
 export function Stage() {
-  const { name } = useLook();
-  const look: Look = LOOKS[name];
+  const chosen = useLook();
+  const { look, title, use } = chosen;
   const [backdrop, setBackdrop] = useState(BACKDROPS[0]);
   const group = useId();
   return (
@@ -74,14 +73,15 @@ export function Stage() {
           ))}
         </fieldset>
       </div>
+      <BrandColor />
       <div className="guides-snippet">
         <p>
-          <strong>{LOOK_NOTES[name].title}</strong> {LOOK_NOTES[name].use}
+          <strong>{title}</strong> {use}
         </p>
-        <CopyButton text={lookSource(name)} format="look">
+        <CopyButton text={lookSource(chosen)} format="look">
           Copy this look
         </CopyButton>
-        <CopyButton text={lookPrompt(name)} format="agent">
+        <CopyButton text={lookPrompt(chosen)} format="agent">
           Copy for agent
         </CopyButton>
       </div>

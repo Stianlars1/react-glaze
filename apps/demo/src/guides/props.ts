@@ -78,7 +78,7 @@ export const LIQUID_GLASS: Notes<keyof GlassOwnProps | "as"> = {
   },
   transmission: {
     effect: "How much of the background comes through. The rest is filled with color.",
-    when: "For dark text on a light color. White at 0.45 is safe over any picture.",
+    when: "For dark text on a light color. White at 0.45 with black text is safe over any picture.",
   },
   color: {
     effect: "Multiplies the background, and fills the part that transmission leaves out. Six-digit hex only.",
@@ -86,7 +86,7 @@ export const LIQUID_GLASS: Notes<keyof GlassOwnProps | "as"> = {
   },
   thickness: {
     effect: "How far the edge bends the background.",
-    when: "Lower it to about 0.45 on small controls. Raise it on large ones.",
+    when: "Lower it to about 0.45 on small controls. With the default ior and depth, Contour bends no more above about 0.9.",
   },
   ior: {
     effect: "Refraction index. Bends the edge more, together with thickness.",

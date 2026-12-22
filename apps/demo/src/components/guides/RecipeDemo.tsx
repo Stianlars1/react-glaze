@@ -10,7 +10,7 @@ import { PanelExample } from "@/recipes/examples/PanelExample";
 import { SliderExample } from "@/recipes/examples/SliderExample";
 import { SwitchExample } from "@/recipes/examples/SwitchExample";
 import { GlassScene } from "@/recipes/GlassScene";
-import { LOOKS, type Look } from "@/recipes/looks";
+import type { Look } from "@/recipes/looks";
 import { CopyButton } from "./CopyButton";
 import { LookPicker, useLook } from "./LookChoice";
 import { cardStyle } from "./Stage";
@@ -34,10 +34,10 @@ export function RecipeDemo({
   recipe: Recipe;
   files: readonly SourceFile[];
 }) {
-  const { name } = useLook();
-  const look: Look = LOOKS[name];
+  const chosen = useLook();
+  const { look } = chosen;
   const { Example, photo } = examples[recipe.id];
-  const line = recipeLine(recipe, name);
+  const line = recipeLine(recipe, chosen);
   return (
     <>
       {photo ? (
@@ -65,13 +65,13 @@ export function RecipeDemo({
         <LookPicker />
       </div>
       <div className="guides-snippet">
-        <pre tabIndex={0} aria-label={`${recipe.title} in one line`}>
+        <pre tabIndex={0} role="group" aria-label={`${recipe.title} in one line`}>
           <code>{line}</code>
         </pre>
         <CopyButton text={line} format="line">
           Copy line
         </CopyButton>
-        <CopyButton text={agentPrompt(recipe, files, name)} format="agent">
+        <CopyButton text={agentPrompt(recipe, files, chosen)} format="agent">
           Copy for agent
         </CopyButton>
       </div>
