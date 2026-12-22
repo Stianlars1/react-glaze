@@ -10,10 +10,17 @@ const nextConfig: NextConfig = {
     return [{ source: "/showcase", destination: "/guides", permanent: true }];
   },
   async headers() {
-    return ["/research.html", "/quality.html"].map((source) => ({
-      source,
-      headers: [{ key: "X-Robots-Tag", value: "noindex, follow" }],
-    }));
+    return [
+      // A shared setup is in the address (?config=...). Requests may name the site, never the address.
+      {
+        source: "/(.*)",
+        headers: [{ key: "Referrer-Policy", value: "strict-origin" }],
+      },
+      ...["/research.html", "/quality.html"].map((source) => ({
+        source,
+        headers: [{ key: "X-Robots-Tag", value: "noindex, follow" }],
+      })),
+    ];
   },
 };
 
