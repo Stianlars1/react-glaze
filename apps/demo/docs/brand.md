@@ -5,7 +5,6 @@ The Join mark was selected by the owner on September 9, 2026. It is one connecte
 ## Source and regeneration
 
 - Geometry, 32-unit viewBox and cobalt seed: `src/lib/brand.ts`.
-- Decorative React renderer: `src/components/brand/BrandMark.tsx`.
 - Default app artwork: `BRAND_APP_ICON` in `src/lib/brand.ts`; decorative header renderer: `src/components/brand/BrandIcon.tsx`.
 - Outlined Inter wordmark: `src/lib/brand-wordmark.ts`. Its OFL notice remains in `public/fonts/Inter-OFL.txt`.
 - Regenerate derived files from the workspace root with `pnpm brand:generate`.
@@ -50,7 +49,7 @@ The owner subsequently requested black and white as the default. `BRAND_APP_ICON
 
 `pnpm brand:generate` reads that one master to produce the site's header images, 96px native PNG icon, 16/32/48/64/96px ICO entries, 192/512px manifest icons and the icon in the shared README/social banner. The Apple touch icon removes the outer macOS margin and shadow and fills the square corners because the platform masks it. The maskable icon uses the same monochrome identity with a simplified SVG silhouette inside its safe zone. Do not label the padded macOS export as maskable.
 
-The landing, playground and showcase headers share `BrandIcon`. Its image is decorative, with fixed dimensions and the existing accessible home-link names. The compact showcase footer retains the inherited-color SVG mark. No theme script or animation is needed for the app icon.
+The landing, Studio and Guides headers share `BrandIcon`. Its image is decorative, with fixed dimensions and the existing accessible home-link names. No theme script or animation is needed for the app icon.
 
 The root README uses the repository's `readme-banner.png`; the package README, including published npm 0.1.1, references the same image at the website's public URL. Deploying the updated image updates that shared artwork without publishing a package version. Third-party image caches can delay the visible change.
 

@@ -134,8 +134,8 @@ Hidden, offscreen and disabled surfaces pause. Final unmount releases observers,
 
 ## Current boundaries
 
-The tested showcase covers native page scrolling, fixed navigation, image changes, CSS overrides, dialogs, forms, route transitions and independent archive installation in the recorded browser versions. It is not a guarantee for every DOM composition.
+The former showcase app was tested with native page scrolling, fixed navigation, image changes, CSS overrides, dialogs, forms, route transitions and independent archive installation in the recorded browser versions. It is not a guarantee for every DOM composition.
 
 Video/canvas frames, foreign iframes, cross-origin images without CORS, complex masks/blending, nested scrolling, transformed ancestors, closed shadow DOM, CSSOM/WAAPI-only changes and recursive glass still need separate work. Changing bytes at an unchanged image URL is not automatically observable. Root selection occurs at mount; reparenting requires a remount.
 
-The runnable examples are the actual [showcase](../apps/demo/README.md), [components guide](../README.md) and Liquid Glass editor at `/components?component=glass`. Public publication and deployment are separate from successful local use.
+The runnable examples are the [guides](https://react-glaze.app/guides), the [components guide](../README.md) and Liquid Glass editor at `/components?component=glass`. Public publication and deployment are separate from successful local use.

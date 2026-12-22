@@ -26,7 +26,7 @@ test("pageviews and custom events exclude editor configuration and URL fragments
 });
 
 test("ordinary route URLs are preserved", () => {
-  for (const path of ["/", "/components", "/showcase"]) {
+  for (const path of ["/", "/components", "/guides"]) {
     const event = { type: "pageview", url: `https://react-glaze.app${path}` };
     assert.deepEqual(redactAnalyticsUrl(event), event);
   }

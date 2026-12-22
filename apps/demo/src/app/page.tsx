@@ -53,9 +53,9 @@ export default async function Home({
                 <span>Components</span>
                 <span className="landing-route-detail">Explore and customize</span>
               </Link>
-              <Link href="/showcase" className="landing-route-link">
-                <span>Showcase</span>
-                <span className="landing-route-detail">See it in an app</span>
+              <Link href="/guides" className="landing-route-link">
+                <span>Guides</span>
+                <span className="landing-route-detail">Copy a finished control</span>
               </Link>
             </nav>
           </div>

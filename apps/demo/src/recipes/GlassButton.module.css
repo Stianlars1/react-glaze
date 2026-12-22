@@ -1,0 +1,35 @@
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 0 22px;
+  border-radius: 999px;
+  border: 0;
+  /* Visible until the glass is drawn, and when it cannot be drawn. */
+  background: var(--fallback);
+  color: var(--text);
+  font: 600 17px/1.2 system-ui, sans-serif;
+  cursor: pointer;
+}
+.round {
+  width: 48px;
+  padding: 0;
+}
+/* A white and a blue ring, so one of them shows on any photo. */
+.button:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 3px;
+  box-shadow: 0 0 0 9px #0a5bd3;
+}
+.button:disabled {
+  color: color-mix(in srgb, var(--text) 45%, transparent);
+  cursor: default;
+}
+/* High contrast: the system chooses the colors, so hide the drawn glass. */
+@media (forced-colors: active) {
+  .button > canvas {
+    display: none !important;
+  }
+}

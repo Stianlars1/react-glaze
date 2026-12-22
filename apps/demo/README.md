@@ -17,7 +17,9 @@ Open http://127.0.0.1:8862.
 | `/components?component=glass` | Material/shape/rim editor, JSX/JSON export, shareable configuration and optional local save |
 | `/components?component=glass&study=slider` | Interactive slider reconstruction, local reference comparison and link to Apple’s presentation |
 | `/llms.txt` | Plain text integration guide for coding assistants |
-| `/showcase` | Roam travel demo: photographs, gallery, filters, saved places and native trip-planning dialog |
+| `/guides` | Six runnable recipes, six looks plus your own brand color (palette by [tintful](https://www.npmjs.com/package/tintful), AA or AAA), every prop, and copy buttons for people and agents |
+| `/llms-full.txt` | The same recipes, looks and props in one generated text file |
+| `/showcase` | Permanent redirect to `/guides` |
 | `/components` | Interactive split actions, morphing menu, Liquid Glass editor and group/surface examples with copyable TSX |
 | `/playground` | Compatibility redirect to `/components?component=glass` |
 | `/quality.html` | Preserved optical quality fixture |
@@ -33,7 +35,7 @@ Studio controls use solid native buttons, disclosures and Radix Select menus. Th
 
 The two menu tabs expose the library's actual components and spring playback. Expand Animation playback to pause, play, replay or scrub the animation. Connection reach and refraction can be tuned while a menu is open or a frame is held. The editor associates its controls with the menu and uses its preview stage as the fitting boundary, so scrolling to a slider preserves the inspected state. The [component guide](../../docs/components.md) documents these APIs for consumers.
 
-Roam retains `liquid-showcase-trip-v1` for its local trip state. Photographs and fonts retain their [source attribution](ASSETS.md).
+Photographs and fonts retain their [source attribution](ASSETS.md).
 
 ## Styling
 
@@ -41,7 +43,7 @@ Generated with `@larsen-utvikling/create-next-app@0.6.0`, pnpm and the recommend
 
 The single stylesheet chain is `src/app/layout.tsx` -> `globals.css` -> `src/lib/design-system/index.css`. Structural/type/motion tokens come from the template. The color file is the actual Canonical Palette download using #4655F5, automatic secondary, weak neutral tint, shadcn/ui HSL values, media dark mode and no Tailwind integration. [Token guide](DESIGN.md).
 
-The editor and showcase retain their visual identity in scoped route styles. Their palette variables and generic controls cannot leak into the landing page. The editor mounts its browser-only implementation within a client-only loader after its first selection; the Components route retains its own server-rendered metadata.
+The editor retains its visual identity in scoped route styles. Their palette variables and generic controls cannot leak into the landing page. The editor mounts its browser-only implementation within a client-only loader after its first selection; the Components route retains its own server-rendered metadata.
 
 [Design lock and verification](../../docs/design-locks/2026-09-09-demo.md).
 
@@ -56,7 +58,7 @@ Desktop Chrome, Firefox and Safari are the package targets; iPhone Safari remain
 
 ## Identity and search metadata
 
-The shared Join logo appears in the landing, Components route and showcase branding. [Brand assets and regeneration](docs/brand.md) describe the single SVG geometry source, outlined wordmarks, native icons and README/social graphic.
+The shared Join logo appears in the landing, Components and Guides headers. [Brand assets and regeneration](docs/brand.md) describe the single SVG geometry source, outlined wordmarks, native icons and README/social graphic.
 
 Next.js file conventions serve `favicon.ico`, `icon.svg`, `apple-icon.png`, `manifest.webmanifest`, `robots.txt`, `sitemap.xml`, Open Graph and Twitter images. Metadata helpers define each route's title, description and production canonical URL. Child routes preserve the actual native social image metadata from their parent. The safely serialized JSON-LD graph describes the website and the open-source package without invented reviews, ratings or release claims.
 

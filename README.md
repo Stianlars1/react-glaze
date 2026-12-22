@@ -1,6 +1,6 @@
 [![React Glaze - Liquid glass for React](apps/demo/public/brand/readme-banner.png)](https://react-glaze.app/)
 
-[Website](https://react-glaze.app/) · [Components](https://react-glaze.app/components) · [Liquid Glass editor](https://react-glaze.app/components?component=glass) · [Showcase](https://react-glaze.app/showcase) · [npm](https://www.npmjs.com/package/react-glaze)
+[Website](https://react-glaze.app/) · [Guides](https://react-glaze.app/guides) · [Components](https://react-glaze.app/components) · [Liquid Glass editor](https://react-glaze.app/components?component=glass) · [npm](https://www.npmjs.com/package/react-glaze)
 
 An open-source React 19 component library for liquid glass: a configurable wrapper, morphing menus, spring-driven actions and composable surfaces. Keep native content and your own CSS, and tune the material and motion.
 
@@ -11,6 +11,8 @@ An open-source React 19 component library for liquid glass: a configurable wrapp
 | `LiquidGlassMenu` | Morph a trigger into a menu panel |
 | `LiquidGlassGroup` | Coordinate the shared glass and motion of custom surfaces |
 | `LiquidGlassSurface` | Bind native content to a surface inside a group |
+
+**New here?** Copy a button, link, slider, switch, navbar or panel from the [guides](https://react-glaze.app/guides). Every example runs from the code shown. Working with an agent? Send it to [llms.txt](https://react-glaze.app/llms.txt). It leads to the [complete guide](https://react-glaze.app/llms-full.txt) with all props and recipes.
 
 Start with the three ready-made components, or compose your own interactions with the group and surface primitives. All five exports come from `react-glaze`.
 
@@ -83,11 +85,11 @@ pnpm --filter react-glaze build
 pnpm dev
 ```
 
-Open http://127.0.0.1:8862. One Next.js app serves the landing page, `/components` and `/showcase`. `/playground` remains a compatibility redirect to `/components?component=glass`.
+Open http://127.0.0.1:8862. One Next.js app serves the landing page, `/components` and `/guides`. `/playground` remains a compatibility redirect to `/components?component=glass`.
 
 The Liquid Glass editor at `/components?component=glass` includes material/rim controls, custom backgrounds, generated JSX/JSON and shareable URLs. Save one configuration locally for your next visit; explicit shared URLs take priority. Uploaded images stay in the current tab. Saved configurations belong to the browser origin; using the same host and port as the previous preview preserves access to them.
 
-The Roam showcase exercises responsive photographs, image changes, navigation, native dialogs and trip planning over real page content. Its saved trips stay local to your browser.
+The guides run six copyable recipes over real photographs. Pick a look to restyle all of them at once.
 
 ## Develop and verify
 
@@ -104,6 +106,6 @@ Checks cover package tests and public types, playground configuration/storage te
 
 ## License and credits
 
-[MIT](LICENSE), © Stian Larsen. The optical material and original Optical Type artwork derive from the MIT-licensed [Drawn To](https://github.com/Stianlars1/drawn-to) reference. [Third-party notices](packages/react/THIRD-PARTY-NOTICES.md) include Drawn To, Three.js and html-to-image. Fonts retain their OFL notices; showcase photographs retain [source credits](apps/demo/ASSETS.md).
+[MIT](LICENSE), © Stian Larsen. The optical material and original Optical Type artwork derive from the MIT-licensed [Drawn To](https://github.com/Stianlars1/drawn-to) reference. [Third-party notices](packages/react/THIRD-PARTY-NOTICES.md) include Drawn To, Three.js and html-to-image. Fonts retain their OFL notices; the photographs retain [source credits](apps/demo/ASSETS.md).
 
 React Glaze is an independent project and is not affiliated with Apple or Raycast.

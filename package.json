@@ -12,6 +12,7 @@
     "typecheck": "pnpm --filter react-glaze --filter demo typecheck",
     "lint": "pnpm --filter demo lint",
     "check": "pnpm test && pnpm test:playground && pnpm typecheck && pnpm lint && pnpm build",
+    "llms:generate": "pnpm --filter react-glaze build && node --experimental-strip-types scripts/generate-looks.mjs && node --experimental-strip-types scripts/generate-llms.mjs",
     "brand:generate": "node scripts/generate-brand.mjs"
   },
   "devDependencies": {

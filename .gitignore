@@ -22,6 +22,8 @@
 /scripts/*
 !/scripts/pack-local.mjs
 !/scripts/generate-brand.mjs
+!/scripts/generate-llms.mjs
+!/scripts/generate-looks.mjs
 /packages/*
 !/packages/react/
 /apps/*

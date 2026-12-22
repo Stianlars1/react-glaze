@@ -1,0 +1,63 @@
+.nav {
+  /* Sticks while the parent is on screen. Give the parent the height to scroll. */
+  position: sticky;
+  top: 16px;
+  z-index: 10;
+  display: flex;
+  align-self: start;
+  justify-content: center;
+  width: 100%;
+  /* Only the pill takes clicks, not the empty space beside it. */
+  pointer-events: none;
+}
+.pill {
+  display: flex;
+  max-width: 100%;
+  padding: 4px;
+  border-radius: 999px;
+  /* Visible until the glass is drawn, and when it cannot be drawn. */
+  background: var(--fallback);
+  color: var(--text);
+  font: 600 15px/1.2 system-ui, sans-serif;
+  pointer-events: auto;
+}
+.item {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: 22px;
+  color: inherit;
+  text-decoration: none;
+}
+.item:hover {
+  background: var(--hover);
+}
+/* The selection is a plain fill. Do not put glass on glass. */
+.item[aria-current] {
+  background: var(--selected);
+}
+/* A white and a blue ring, so one of them shows on any photo. */
+.item:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: -3px;
+  box-shadow: inset 0 0 0 6px #0a5bd3;
+}
+@media (max-width: 400px) {
+  .item {
+    padding: 0 13px;
+  }
+}
+/* High contrast: the system chooses the colors, so hide the drawn glass. */
+@media (forced-colors: active) {
+  .pill > canvas {
+    display: none !important;
+  }
+  .item[aria-current] {
+    outline: 2px solid;
+    outline-offset: -4px;
+  }
+  .item[aria-current]:focus-visible {
+    outline-width: 5px;
+  }
+}
