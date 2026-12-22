@@ -113,7 +113,6 @@ export function LookPicker() {
 const HEX = /^#[\da-f]{6}$/i;
 const MESSAGES = {
   idle: "One color gives five looks.",
-  made: "Five looks are made from your color.",
   unread: "Use a color without transparency, such as #7c3aed.",
   offline: "The palette did not load. Change the color to try again.",
 };
@@ -123,7 +122,8 @@ export function BrandColor() {
   const { choice, choose, setBrand } = useLook();
   const [color, setColor] = useState("");
   const [contrast, setContrast] = useState<Contrast>("AA");
-  const [status, setStatus] = useState<keyof typeof MESSAGES>("idle");
+  const [status, setStatus] = useState<"made" | keyof typeof MESSAGES>("idle");
+  const [made, setMade] = useState("");
   const worker = useRef<Worker>(null);
   const wanted = useRef("");
   const group = useId();
@@ -149,8 +149,9 @@ export function BrandColor() {
         worker.current.onmessage = ({ data }) => {
           // Only the newest color counts. Older answers are thrown away.
           if (data.color + data.contrast !== wanted.current) return;
-          if (data.looks) receive.current?.(data.looks);
-          else setStatus("unread");
+          if (!data.looks) return setStatus("unread");
+          setMade(`${data.color}, ${data.contrast}`);
+          receive.current?.(data.looks);
         };
         // A worker that did not load never answers, so the next try needs a new one.
         worker.current.onerror = () => {
@@ -215,7 +216,11 @@ export function BrandColor() {
         ))}
       </fieldset>
       <p>
-        <span role="status">{MESSAGES[status]}</span> The palette comes from{" "}
+        <span role="status">
+          {status === "made"
+            ? `Five looks are made from ${made}.`
+            : MESSAGES[status]}
+        </span> The palette comes from{" "}
         <a href="https://tintful.app">Tintful</a>.
       </p>
     </div>

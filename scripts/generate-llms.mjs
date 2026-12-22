@@ -257,9 +257,9 @@ ${fence("apps/demo/src/recipes/looks.ts")}
 
 ### Looks from your own brand color
 
-Install tintful as a dev dependency. brandLooks("#7c3aed", "AA") returns light, dark, tinted, pale and clear. Run it in a build script and save the result, since the palette engine is large. It needs Node 22.20 or later. If your folder is not called recipes, change the import of looks.ts. Save this as make-looks.ts beside brand-looks.ts and run node src/recipes/make-looks.ts. It does not work when package.json has "type": "commonjs".
+Install tintful as a dev dependency. brandLooks("#7c3aed", "AA") returns light, dark, tinted, pale and clear. Run it in a build script and save the result, since the palette engine is large. It needs Node 22.20 or later. If your folder is not called recipes, change the import of looks.ts. Save this as make-looks.mjs beside brand-looks.ts and run node src/recipes/make-looks.mjs. It does not work when package.json has "type": "commonjs".
 
-\`\`\`ts
+\`\`\`js
 import { writeFileSync } from "node:fs";
 import { brandLooks } from "./brand-looks.ts";
 
