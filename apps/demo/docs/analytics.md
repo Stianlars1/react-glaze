@@ -20,6 +20,8 @@ The shared layout mounts one Next.js analytics component. Both the component and
 
 The `beforeSend` callback removes every `config` query parameter and URL fragments from pageviews and custom events. It drops every event from `/compare/pane`, the page inside the two frames on `/compare`. Other parameters are retained so campaign context is not discarded. Custom properties are limited to the values in the table.
 
+`beforeSend` cannot clean the Referer header the browser adds to its own requests, such as the one for the analytics script. `next.config.ts` therefore sends `Referrer-Policy: strict-origin` on every route: each request names the site, never the path or the query. Other sites already received only the origin, so nothing changes for them. The sites that send visitors here are recorded as before, because their own policy decides what we see. Between our own pages `document.referrer` is now only the origin; the Vercel script leaves out referrers from the same host.
+
 The Next.js routes `/`, `/components`, `/guides`, `/compare` and `/playground` are covered. Standalone legacy HTML research/quality fixtures do not use the shared layout.
 
 ## Dashboard and verification
