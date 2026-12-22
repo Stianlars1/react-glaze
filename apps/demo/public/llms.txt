@@ -7,6 +7,7 @@
 - [Complete guide for agents](https://react-glaze.app/llms-full.txt): all recipes with code, all props with type, default, range and effect, and how to choose a preset. Read it before you build a control.
 - [Guides](https://react-glaze.app/guides): the same recipes running in the browser
 - [Studio](https://react-glaze.app/components): change the material and copy the JSX
+- [Compare](https://react-glaze.app/compare): two setups side by side, WebGPU against WebGL2, and what happens when the GPU is lost
 - [Upgrade guide](https://github.com/Stianlars1/react-glaze/blob/main/docs/adoption.md)
 - [API and limits](https://github.com/Stianlars1/react-glaze/blob/main/packages/react/README.md)
 - [npm](https://www.npmjs.com/package/react-glaze)

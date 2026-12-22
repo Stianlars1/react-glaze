@@ -18,6 +18,8 @@ Open http://127.0.0.1:8862.
 | `/components?component=glass&study=slider` | Interactive slider reconstruction, local reference comparison and link to Apple’s presentation |
 | `/llms.txt` | Plain text integration guide for coding assistants |
 | `/guides` | Six runnable recipes, six looks plus your own brand color (palette by [tintful](https://www.npmjs.com/package/tintful), AA or AAA), every prop, and copy buttons for people and agents |
+| `/compare` | Two setups side by side: shared drag, props for one side or both, engine per side, simulated GPU loss, engine and `onReady` numbers, and a link with the whole setup |
+| `/compare/pane` | One side of `/compare`, shown in a frame. It has its own GPU device. Not indexed and not measured |
 | `/llms-full.txt` | The same recipes, looks and props in one generated text file |
 | `/showcase` | Permanent redirect to `/guides` |
 | `/components` | Interactive split actions, morphing menu, Liquid Glass editor and group/surface examples with copyable TSX |
@@ -58,8 +60,8 @@ Desktop Chrome, Firefox and Safari are the package targets; iPhone Safari remain
 
 ## Identity and search metadata
 
-The shared Join logo appears in the landing, Components and Guides headers. [Brand assets and regeneration](docs/brand.md) describe the single SVG geometry source, outlined wordmarks, native icons and README/social graphic.
+The shared Join logo appears in the landing, Components, Guides and Compare headers. [Brand assets and regeneration](docs/brand.md) describe the single SVG geometry source, outlined wordmarks, native icons and README/social graphic.
 
 Next.js file conventions serve `favicon.ico`, `icon.svg`, `apple-icon.png`, `manifest.webmanifest`, `robots.txt`, `sitemap.xml`, Open Graph and Twitter images. Metadata helpers define each route's title, description and production canonical URL. Child routes preserve the actual native social image metadata from their parent. The safely serialized JSON-LD graph describes the website and the open-source package without invented reviews, ratings or release claims.
 
-The three public routes are included in the sitemap. Historical research and quality fixtures remain accessible with `X-Robots-Tag: noindex, follow`; they are not blocked in robots.txt. The manifest uses browser display and does not promise an offline application. Verification and search-engine indexing are separate outcomes.
+The four public routes are included in the sitemap. Historical research and quality fixtures remain accessible with `X-Robots-Tag: noindex, follow`; they are not blocked in robots.txt. The manifest uses browser display and does not promise an offline application. Verification and search-engine indexing are separate outcomes.

@@ -1,6 +1,6 @@
 [![React Glaze - Liquid glass for React](apps/demo/public/brand/readme-banner.png)](https://react-glaze.app/)
 
-[Website](https://react-glaze.app/) · [Guides](https://react-glaze.app/guides) · [Components](https://react-glaze.app/components) · [Liquid Glass editor](https://react-glaze.app/components?component=glass) · [npm](https://www.npmjs.com/package/react-glaze)
+[Website](https://react-glaze.app/) · [Guides](https://react-glaze.app/guides) · [Components](https://react-glaze.app/components) · [Compare](https://react-glaze.app/compare) · [Liquid Glass editor](https://react-glaze.app/components?component=glass) · [npm](https://www.npmjs.com/package/react-glaze)
 
 An open-source React 19 component library for liquid glass: a configurable wrapper, morphing menus, spring-driven actions and composable surfaces. Keep native content and your own CSS, and tune the material and motion.
 
@@ -85,11 +85,13 @@ pnpm --filter react-glaze build
 pnpm dev
 ```
 
-Open http://127.0.0.1:8862. One Next.js app serves the landing page, `/components` and `/guides`. `/playground` remains a compatibility redirect to `/components?component=glass`.
+Open http://127.0.0.1:8862. One Next.js app serves the landing page, `/components`, `/guides` and `/compare`. `/playground` remains a compatibility redirect to `/components?component=glass`.
 
 The Liquid Glass editor at `/components?component=glass` includes material/rim controls, custom backgrounds, generated JSX/JSON and shareable URLs. Save one configuration locally for your next visit; explicit shared URLs take priority. Uploaded images stay in the current tab. Saved configurations belong to the browser origin; using the same host and port as the previous preview preserves access to them.
 
 The guides run six copyable recipes over real photographs. Pick a look to restyle all of them at once.
+
+`/compare` shows two setups side by side. Drag one glass and the other follows, tune the props for one side or both, choose WebGPU or WebGL2 for each side, simulate a lost GPU and share the result as a link.
 
 ## Develop and verify
 

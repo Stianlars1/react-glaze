@@ -8,7 +8,8 @@ export function CopyButton({
   format,
   children,
 }: {
-  text: string;
+  /** A function when the text is only known at the click. */
+  text: string | (() => string);
   format: GuideCopy;
   children: string;
 }) {
@@ -28,7 +29,7 @@ export function CopyButton({
         className="guides-copy"
         aria-label={children}
         onClick={async () => {
-          if (await copy(text))
+          if (await copy(typeof text === "string" ? text : text()))
             trackDemoEvent({ name: "guide_copied", properties: { format } });
         }}
       >

@@ -25,8 +25,15 @@ test("pageviews and custom events exclude editor configuration and URL fragments
   });
 });
 
+test("the shared comparison is removed and the frames inside it are not counted", () => {
+  const at = (path) => ({ type: "pageview", url: `https://react-glaze.app${path}` });
+  assert.deepEqual(redactAnalyticsUrl(at("/compare?config=%7B%22a%22%3A1%7D")), at("/compare"));
+  for (const path of ["/compare/pane", "/compare/pane?webgl"])
+    assert.equal(redactAnalyticsUrl(at(path)), null);
+});
+
 test("ordinary route URLs are preserved", () => {
-  for (const path of ["/", "/components", "/guides"]) {
+  for (const path of ["/", "/components", "/guides", "/compare"]) {
     const event = { type: "pageview", url: `https://react-glaze.app${path}` };
     assert.deepEqual(redactAnalyticsUrl(event), event);
   }
