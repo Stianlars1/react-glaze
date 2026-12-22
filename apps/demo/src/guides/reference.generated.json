@@ -1,0 +1,714 @@
+{
+  "glass": [
+    {
+      "name": "as",
+      "type": "\"div\" | \"button\" | \"a\" | \"span\" | \"section\" | \"article\"",
+      "default": "\"div\"",
+      "range": "",
+      "effect": "The native element that becomes the glass surface.",
+      "when": "Always choose the real one: button for an action, a for navigation. For nav, form or input, wrap or layer the glass instead."
+    },
+    {
+      "name": "preset",
+      "type": "\"liquid\" | \"slider-study\" | \"prism\" | \"reference\" | \"optical-type\" | \"optical-flow\" | \"quiet\" | \"frosted\"",
+      "default": "\"liquid\"",
+      "range": "",
+      "effect": "Starting values for all the material props below.",
+      "when": "Choose this first. Any prop you set yourself overrides it."
+    },
+    {
+      "name": "shape",
+      "type": "\"rounded\" | \"rectangle\" | \"pill\" | \"circle\" | \"square\" | \"ellipse\" | \"lens\"",
+      "default": "\"rounded\"",
+      "range": "",
+      "effect": "The outline. circle and square also set a 1:1 aspect ratio.",
+      "when": "pill for controls, rounded for panels. Your own CSS border-radius also works."
+    },
+    {
+      "name": "radius",
+      "type": "number",
+      "default": "32",
+      "range": "0 to 1000",
+      "effect": "Corner radius in pixels. Only for shape=\"rounded\".",
+      "when": "To match your cards. For percentages or unequal corners, use CSS border-radius."
+    },
+    {
+      "name": "width",
+      "type": "number | string",
+      "default": "",
+      "range": "",
+      "effect": "Sets the CSS width.",
+      "when": "Rarely. Ordinary CSS and padding do the same."
+    },
+    {
+      "name": "height",
+      "type": "number | string",
+      "default": "",
+      "range": "",
+      "effect": "Sets the CSS height. Not together with width on circle and square.",
+      "when": "Rarely. Ordinary CSS and padding do the same."
+    },
+    {
+      "name": "enabled",
+      "type": "boolean",
+      "default": "true",
+      "range": "",
+      "effect": "Shows or hides the glass. The element and its content stay.",
+      "when": "To offer a setting without glass, or to test the fallback. It does not disable a button."
+    },
+    {
+      "name": "getBackdrop",
+      "type": "() => GlassBackdrop | null",
+      "default": "",
+      "range": "",
+      "effect": "Supplies the picture behind the glass as { image, bounds, revision }, or null to hide the glass. Called on every visible frame. Contour only. Needs contentMode=\"sharp\".",
+      "when": "When the background moves or changes while the glass is visible, such as a slider track. Paint every pixel, since transparent pixels become black. Raise revision when the pixels change. Keep the callback stable with useCallback."
+    },
+    {
+      "name": "pressLift",
+      "type": "number",
+      "default": "0",
+      "range": "0 to 1",
+      "effect": "How much the glass grows while pressed, with a spring. At 1 it grows by 55%. Contour only. Needs as=\"button\". The label and the click area keep their size. Off with reduced motion.",
+      "when": "About 0.14 on a button with text, 1 on a button that is a slider thumb. Leave at 0 elsewhere."
+    },
+    {
+      "name": "jelly",
+      "type": "number",
+      "default": "0",
+      "range": "0 to 1",
+      "effect": "Stretches the glass while it moves across the page. Contour only. Off with reduced motion.",
+      "when": "About 0.2 on a surface people drag. It does not add the dragging."
+    },
+    {
+      "name": "edgeLight",
+      "type": "number",
+      "default": "1",
+      "range": "0 to 2",
+      "effect": "Strength of the colored light along the side and the lower edge. Contour only.",
+      "when": "Lower it when the edge distracts from small text. Raise it on large, decorative surfaces."
+    },
+    {
+      "name": "rimLight",
+      "type": "boolean | Partial<RimLightSettings>",
+      "default": "false",
+      "range": "",
+      "effect": "Adds a thin white highlight that follows the mouse. true uses the defaults in the next table.",
+      "when": "For one or two important controls on desktop. Touch and reduced motion get a fixed light."
+    },
+    {
+      "name": "roughness",
+      "type": "number",
+      "default": "0.015",
+      "range": "0 to 1",
+      "effect": "Blurs what is behind the glass.",
+      "when": "0.015 is clear, 0.1 to 0.25 is frosted. Raise it when a busy picture makes text hard to read."
+    },
+    {
+      "name": "transmission",
+      "type": "number",
+      "default": "1",
+      "range": "0 to 1",
+      "effect": "How much of the background comes through. The rest is filled with color.",
+      "when": "The main control for contrast. Lower it to 0.5 with white and use dark text."
+    },
+    {
+      "name": "color",
+      "type": "string",
+      "default": "\"#ffffff\"",
+      "range": "",
+      "effect": "Multiplies the background, and fills the part that transmission leaves out. Six-digit hex only.",
+      "when": "Gray darkens the glass for white text. A brand color tints it."
+    },
+    {
+      "name": "thickness",
+      "type": "number",
+      "default": "0.64",
+      "range": "0 to 3",
+      "effect": "How far the edge bends the background.",
+      "when": "Lower it to about 0.45 on small controls. Raise it on large ones."
+    },
+    {
+      "name": "ior",
+      "type": "number",
+      "default": "1.29",
+      "range": "1 to 2.333",
+      "effect": "Refraction index. Bends the edge more, together with thickness.",
+      "when": "Rarely. Change thickness first. 1 gives no bending in Contour."
+    },
+    {
+      "name": "depth",
+      "type": "number",
+      "default": "0.21",
+      "range": "0.04 to 1",
+      "effect": "Height of the curved edge. A higher value bends more.",
+      "when": "Rarely. Change thickness first."
+    },
+    {
+      "name": "dispersion",
+      "type": "number",
+      "default": "0.005",
+      "range": "0 to 0.25",
+      "effect": "Splits colors at the edge, like a prism.",
+      "when": "0.005 to 0.02. Use 0 when color fringes disturb text or a brand color."
+    },
+    {
+      "name": "shadowOpacity",
+      "type": "number",
+      "default": "0.16",
+      "range": "0 to 0.5",
+      "effect": "Strength of the shadow under the glass.",
+      "when": "Use 0 for a thumb, or when your own CSS makes the shadow. Raise it over a light background."
+    },
+    {
+      "name": "exposure",
+      "type": "number",
+      "default": "1",
+      "range": "0.25 to 2",
+      "effect": "Brightness of the background seen through the glass.",
+      "when": "Slightly below 1 to calm a bright photo. For contrast, use color or transmission."
+    },
+    {
+      "name": "envMapIntensity",
+      "type": "number",
+      "default": "1",
+      "range": "0 to 3",
+      "effect": "Strength of the white reflections along the rim.",
+      "when": "Lower it when the rim is too bright on a dark page."
+    },
+    {
+      "name": "clearcoat",
+      "type": "number",
+      "default": "1",
+      "range": "0 to 1",
+      "effect": "Strength of the glossy top layer in the reflections.",
+      "when": "Lower it for a more matte edge."
+    },
+    {
+      "name": "clearcoatRoughness",
+      "type": "number",
+      "default": "0.06",
+      "range": "0 to 1",
+      "effect": "Softens the glossy layer. In Contour it only makes the reflection weaker.",
+      "when": "Rarely."
+    },
+    {
+      "name": "attenuationColor",
+      "type": "string",
+      "default": "\"#b6e6e7\"",
+      "range": "",
+      "effect": "Color the light takes on inside the glass. Six-digit hex only.",
+      "when": "For a faint tint. In Contour it is only visible when attenuationDistance is close to 0.1. Use color for a clear tint."
+    },
+    {
+      "name": "attenuationDistance",
+      "type": "number",
+      "default": "16",
+      "range": "0.1 to 100",
+      "effect": "How far light travels before it takes on attenuationColor. Lower is stronger.",
+      "when": "Only together with attenuationColor."
+    },
+    {
+      "name": "lighting",
+      "type": "\"studio\" | \"responsive\"",
+      "default": "\"responsive\"",
+      "range": "",
+      "effect": "responsive moves the reflections with the position on the page. studio keeps them fixed.",
+      "when": "studio when several surfaces must look identical."
+    },
+    {
+      "name": "optics",
+      "type": "\"smooth\" | \"reference\"",
+      "default": "\"smooth\"",
+      "range": "",
+      "effect": "smooth follows the CSS shape. reference uses the lens from the original study. Physical renderer only.",
+      "when": "Leave it to the optical presets."
+    },
+    {
+      "name": "engine",
+      "type": "\"contour\" | \"physical\"",
+      "default": "\"contour\"",
+      "range": "",
+      "effect": "contour uses WebGPU, or WebGL2 when WebGPU is missing. physical is the older renderer.",
+      "when": "Only to keep a design from before 0.4.0."
+    },
+    {
+      "name": "contentMode",
+      "type": "\"sharp\" | \"refracted\"",
+      "default": "\"sharp\"",
+      "range": "",
+      "effect": "sharp keeps your content above the glass. refracted bends it too, and is experimental.",
+      "when": "Keep sharp for text and controls."
+    },
+    {
+      "name": "maxDpr",
+      "type": "number",
+      "default": "2",
+      "range": "0.5 to 2",
+      "effect": "Upper limit for the pixel density of the glass.",
+      "when": "Lower it to about 1.5 on a very large surface that is slow. Below 1 looks pixelated."
+    },
+    {
+      "name": "onReady",
+      "type": "() => void",
+      "default": "",
+      "range": "",
+      "effect": "Called when the glass is first drawn, and again after recovery.",
+      "when": "To fade something in. Never hide content while you wait for it."
+    },
+    {
+      "name": "onError",
+      "type": "(error: Error) => void",
+      "default": "",
+      "range": "",
+      "effect": "Called when the copy or the drawing fails. The glass is hidden and the element stays.",
+      "when": "For logging. Your CSS background is the fallback."
+    },
+    {
+      "name": "onMetrics",
+      "type": "(metrics: GlassMetrics) => void",
+      "default": "",
+      "range": "",
+      "effect": "Reports counters about twice per second, including which backend is used.",
+      "when": "While measuring. Leave it out in production."
+    }
+  ],
+  "rim": [
+    {
+      "name": "mode",
+      "type": "\"static\" | \"pointer\"",
+      "default": "\"pointer\"",
+      "range": "",
+      "effect": "pointer follows the mouse. static stays at the upper left.",
+      "when": "static for a calm edge."
+    },
+    {
+      "name": "onLeave",
+      "type": "\"return\" | \"hold\"",
+      "default": "\"return\"",
+      "range": "",
+      "effect": "return goes back to the upper left. hold keeps the last direction.",
+      "when": "hold when the pointer often moves between nearby controls."
+    },
+    {
+      "name": "strength",
+      "type": "number",
+      "default": "0.95",
+      "range": "0 to 1",
+      "effect": "Opacity of the highlight.",
+      "when": "Lower it over light pictures."
+    },
+    {
+      "name": "width",
+      "type": "number",
+      "default": "1.8",
+      "range": "0.5 to 4",
+      "effect": "Width of the highlight in pixels.",
+      "when": "About 1 on small controls."
+    },
+    {
+      "name": "reach",
+      "type": "number",
+      "default": "100",
+      "range": "0 to 220",
+      "effect": "How far from the surface the mouse still affects it, in pixels.",
+      "when": "Lower it when several lit surfaces are close together."
+    },
+    {
+      "name": "response",
+      "type": "number",
+      "default": "0.14",
+      "range": "0.06 to 0.3",
+      "effect": "How slowly the light follows the mouse, in seconds.",
+      "when": "Rarely."
+    }
+  ],
+  "group": [
+    {
+      "name": "material",
+      "type": "GlassGroupMaterial",
+      "default": "",
+      "range": "",
+      "effect": "Material props for all surfaces in the group, including preset and enabled. These components always use the physical renderer.",
+      "when": "To match the rest of the page. Contour props such as edgeLight are not available here."
+    },
+    {
+      "name": "motion",
+      "type": "GlassMotionOptions",
+      "default": "",
+      "range": "",
+      "effect": "{ duration, bounce }. Duration in milliseconds from 100 to 3000, default 500. Bounce from 0 to 1, default 0.5.",
+      "when": "Shorter and with less bounce for tools people use often."
+    },
+    {
+      "name": "connection",
+      "type": "number",
+      "default": "12",
+      "range": "0 to 48",
+      "effect": "Distance in pixels at which nearby surfaces melt together.",
+      "when": "0 keeps them separate."
+    },
+    {
+      "name": "refraction",
+      "type": "number",
+      "default": "1",
+      "range": "0 to 3",
+      "effect": "Multiplies the material's thickness.",
+      "when": "0 removes the bending and keeps the light."
+    },
+    {
+      "name": "reducedMotion",
+      "type": "boolean",
+      "default": "false",
+      "range": "",
+      "effect": "Forces reduced motion. The system setting is always respected.",
+      "when": "When your app has its own motion setting."
+    },
+    {
+      "name": "backdrop",
+      "type": "RefObject<HTMLElement | null>",
+      "default": "",
+      "range": "",
+      "effect": "Ref to the element behind the group. Without it, the nearest opaque ancestor is used.",
+      "when": "When the wrong background shows in the glass."
+    },
+    {
+      "name": "onReady",
+      "type": "() => void",
+      "default": "",
+      "range": "",
+      "effect": "Called when the glass is drawn.",
+      "when": "For testing or a fade."
+    },
+    {
+      "name": "onError",
+      "type": "(error: Error) => void",
+      "default": "",
+      "range": "",
+      "effect": "Called when drawing fails. The native buttons stay usable.",
+      "when": "For logging."
+    },
+    {
+      "name": "onPlaybackUpdate",
+      "type": "(state: GlassPlaybackState) => void",
+      "default": "",
+      "range": "",
+      "effect": "Reports time and state of the animation, up to once per frame.",
+      "when": "Only for animation tools."
+    }
+  ],
+  "menu": [
+    {
+      "name": "label",
+      "type": "string",
+      "default": "",
+      "range": "",
+      "effect": "Accessible name of the trigger. Required.",
+      "when": "Always."
+    },
+    {
+      "name": "items",
+      "type": "readonly GlassAction[]",
+      "default": "",
+      "range": "",
+      "effect": "Up to six actions: { id, label, icon?, content?, disabled?, onSelect? }. Required.",
+      "when": "Always. Icons and content must not contain links or buttons."
+    },
+    {
+      "name": "trigger",
+      "type": "ReactNode",
+      "default": "",
+      "range": "",
+      "effect": "Content of the trigger, not a button.",
+      "when": "To replace the default symbol."
+    },
+    {
+      "name": "open",
+      "type": "boolean",
+      "default": "",
+      "range": "",
+      "effect": "Open state controlled by you.",
+      "when": "Together with onOpenChange."
+    },
+    {
+      "name": "defaultOpen",
+      "type": "boolean",
+      "default": "",
+      "range": "",
+      "effect": "Open state at first render.",
+      "when": "When the component keeps its own state."
+    },
+    {
+      "name": "onOpenChange",
+      "type": "(open: boolean) => void",
+      "default": "",
+      "range": "",
+      "effect": "Called when the menu wants to open or close.",
+      "when": "With open, or to react to changes."
+    },
+    {
+      "name": "triggerSize",
+      "type": "number",
+      "default": "72",
+      "range": "44 to 100",
+      "effect": "Diameter of the trigger in pixels.",
+      "when": "To match nearby controls."
+    },
+    {
+      "name": "appearance",
+      "type": "\"icons\" | \"labels\"",
+      "default": "\"icons\"",
+      "range": "",
+      "effect": "Shows icons, or icons with labels.",
+      "when": "labels when an icon can be misunderstood."
+    },
+    {
+      "name": "direction",
+      "type": "\"left\" | \"top\" | \"right\" | \"bottom\"",
+      "default": "\"top\"",
+      "range": "",
+      "effect": "The side the actions open toward. It adapts when there is no room.",
+      "when": "To keep important content visible."
+    },
+    {
+      "name": "className",
+      "type": "string",
+      "default": "",
+      "range": "",
+      "effect": "Class on the root.",
+      "when": "For placement."
+    },
+    {
+      "name": "style",
+      "type": "CSSProperties",
+      "default": "",
+      "range": "",
+      "effect": "Style on the root.",
+      "when": "For placement."
+    },
+    {
+      "name": "triggerClassName",
+      "type": "string",
+      "default": "",
+      "range": "",
+      "effect": "Class on the trigger.",
+      "when": "For text and color."
+    },
+    {
+      "name": "itemClassName",
+      "type": "string",
+      "default": "",
+      "range": "",
+      "effect": "Class on each action.",
+      "when": "For text and color."
+    },
+    {
+      "name": "disabled",
+      "type": "boolean",
+      "default": "",
+      "range": "",
+      "effect": "Disables the trigger.",
+      "when": "When no action is available."
+    },
+    {
+      "name": "externalControls",
+      "type": "RefObject<HTMLElement | null>",
+      "default": "",
+      "range": "",
+      "effect": "Ref to one element whose controls do not close the menu.",
+      "when": "For a toolbar that operates the menu."
+    },
+    {
+      "name": "boundary",
+      "type": "RefObject<HTMLElement | null>",
+      "default": "",
+      "range": "",
+      "effect": "Ref to an element the menu must fit inside. Default is the visible page.",
+      "when": "Inside a preview or a map."
+    }
+  ],
+  "actions": [
+    {
+      "name": "layout",
+      "type": "\"row\" | \"column\" | \"fan\"",
+      "default": "\"fan\"",
+      "range": "",
+      "effect": "Arrangement of the actions.",
+      "when": "row in toolbars, fan in a corner."
+    },
+    {
+      "name": "distance",
+      "type": "number",
+      "default": "0",
+      "range": "-160 to 120",
+      "effect": "Moves all actions away from the trigger, in pixels. Negative is closer.",
+      "when": "To fine-tune the spacing."
+    },
+    {
+      "name": "actionSize",
+      "type": "number",
+      "default": "56",
+      "range": "44 to 100",
+      "effect": "Size of each action in pixels. Labels can make it wider.",
+      "when": "Keep at least 44 for touch."
+    }
+  ],
+  "groupComponent": [
+    {
+      "name": "width",
+      "type": "number",
+      "default": "",
+      "range": "",
+      "effect": "Width of the group in pixels. Required.",
+      "when": "Always."
+    },
+    {
+      "name": "height",
+      "type": "number",
+      "default": "",
+      "range": "",
+      "effect": "Height of the group in pixels. Required.",
+      "when": "Always."
+    },
+    {
+      "name": "surfaces",
+      "type": "readonly GlassSurface[]",
+      "default": "",
+      "range": "",
+      "effect": "Up to eight { id, x, y, width, height, radius? }. x and y are the center in pixels. Required.",
+      "when": "Change the values to animate. Width and height 0 hide a surface."
+    },
+    {
+      "name": "initialSurfaces",
+      "type": "readonly GlassSurface[]",
+      "default": "",
+      "range": "",
+      "effect": "Where the first animation starts.",
+      "when": "For an entrance."
+    },
+    {
+      "name": "onFrame",
+      "type": "(frame: GlassMorphFrame) => void",
+      "default": "",
+      "range": "",
+      "effect": "Called with the geometry of each frame.",
+      "when": "To move something along with the glass."
+    },
+    {
+      "name": "onMotionComplete",
+      "type": "() => void",
+      "default": "",
+      "range": "",
+      "effect": "Called when the animation ends.",
+      "when": "To continue a sequence."
+    }
+  ],
+  "surface": [
+    {
+      "name": "as",
+      "type": "\"div\" | \"button\" | \"a\" | \"span\" | \"section\" | \"article\"",
+      "default": "\"div\"",
+      "range": "",
+      "effect": "The native element of the surface.",
+      "when": "button for actions."
+    },
+    {
+      "name": "surfaceId",
+      "type": "string",
+      "default": "",
+      "range": "",
+      "effect": "The id of the geometry in surfaces. Required.",
+      "when": "Always."
+    },
+    {
+      "name": "contentScale",
+      "type": "\"follow\" | \"fixed\"",
+      "default": "\"follow\"",
+      "range": "",
+      "effect": "follow scales the content with the glass. fixed keeps its final size.",
+      "when": "fixed for text."
+    }
+  ],
+  "presets": [
+    {
+      "name": "liquid",
+      "changes": {},
+      "use": "The default. Clear glass with light that follows its position."
+    },
+    {
+      "name": "slider-study",
+      "changes": {
+        "shape": "pill",
+        "shadowOpacity": 0
+      },
+      "use": "The thumb of a slider or switch. liquid as a pill, without a shadow."
+    },
+    {
+      "name": "prism",
+      "changes": {
+        "edgeLight": 1.35,
+        "dispersion": 0.012
+      },
+      "use": "liquid with stronger color separation and edge light. Best on large, decorative surfaces."
+    },
+    {
+      "name": "reference",
+      "changes": {
+        "engine": "physical",
+        "lighting": "studio",
+        "depth": 0.44,
+        "thickness": 1.25,
+        "ior": 1.48,
+        "dispersion": 0.028
+      },
+      "use": "The look from before 0.4.0, drawn by the physical renderer. Only for keeping an old design."
+    },
+    {
+      "name": "optical-type",
+      "changes": {
+        "engine": "physical",
+        "shape": "lens",
+        "optics": "reference",
+        "lighting": "studio",
+        "depth": 0.44,
+        "thickness": 1.25,
+        "ior": 1.48,
+        "dispersion": 0.028
+      },
+      "use": "A physical lens with studio light. For large type and artwork."
+    },
+    {
+      "name": "optical-flow",
+      "changes": {
+        "engine": "physical",
+        "shape": "lens",
+        "optics": "reference",
+        "depth": 0.44,
+        "thickness": 1.25,
+        "ior": 1.48,
+        "dispersion": 0.028
+      },
+      "use": "The same lens with light that follows its position."
+    },
+    {
+      "name": "quiet",
+      "changes": {
+        "depth": 0.2,
+        "thickness": 0.45,
+        "ior": 1.25,
+        "shadowOpacity": 0.08
+      },
+      "use": "liquid with less bending and a softer shadow. For small, secondary controls."
+    },
+    {
+      "name": "frosted",
+      "changes": {
+        "roughness": 0.22,
+        "thickness": 0.8,
+        "dispersion": 0,
+        "attenuationColor": "#d9e6ec"
+      },
+      "use": "Blurred glass. The starting point for anything with text on it."
+    }
+  ]
+}

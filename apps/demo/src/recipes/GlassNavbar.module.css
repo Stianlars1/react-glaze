@@ -1,0 +1,50 @@
+.nav {
+  position: sticky;
+  top: 16px;
+  z-index: 10;
+  display: flex;
+  justify-content: center;
+  /* Only the pill takes clicks, not the empty space beside it. */
+  pointer-events: none;
+}
+.pill {
+  display: flex;
+  max-width: 100%;
+  padding: 4px;
+  /* Visible until the glass is drawn, and when it cannot be drawn. */
+  background: rgb(255 255 255 / 0.8);
+  color: #111;
+  font: 600 15px/1.2 system-ui, sans-serif;
+  pointer-events: auto;
+}
+.item {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: 22px;
+  color: inherit;
+  text-decoration: none;
+}
+.item:hover {
+  background: rgb(0 0 0 / 0.06);
+}
+/* The selection is a plain fill. Do not put glass on glass. */
+.item[aria-current] {
+  background: rgb(0 0 0 / 0.12);
+}
+.item:focus-visible {
+  outline: 3px solid #0a5bd3;
+  outline-offset: -3px;
+}
+@media (max-width: 400px) {
+  .item {
+    padding: 0 13px;
+  }
+}
+@media (forced-colors: active) {
+  .item[aria-current] {
+    outline: 2px solid;
+    outline-offset: -4px;
+  }
+}

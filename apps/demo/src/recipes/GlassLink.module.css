@@ -1,0 +1,21 @@
+.link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 0 22px;
+  /* Visible until the glass is drawn, and when it cannot be drawn. */
+  background: rgb(255 255 255 / 0.8);
+  color: #111;
+  font: 600 17px/1.2 system-ui, sans-serif;
+  text-decoration: none;
+}
+.link:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.link:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 3px;
+  box-shadow: 0 0 0 9px #0a5bd3;
+}

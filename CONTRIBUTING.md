@@ -8,6 +8,8 @@ Use `pnpm pack:local` and an independent consumer that installs the resulting ta
 
 For optical changes, include a minimal reproduction and before/after browser evidence. Distinguish native Safari, Playwright WebKit, viewport emulation, Simulator and physical devices. Do not infer FPS from JavaScript submission timings.
 
+The recipes on `/guides` live in `apps/demo/src/recipes`, and their words in `apps/demo/src/guides`. A new or changed prop needs an entry in `props.ts` there. Run `pnpm llms:generate` afterwards and commit the generated files.
+
 Preserve native element semantics, keyboard behavior, caller CSS and reduced-motion behavior. Document changes to the public API in `packages/react/README.md` and the relevant guide in `docs/components.md`, and add focused regressions for behavior changes. Generated output and local recordings do not belong in commits.
 
 Report issues with browser/device versions, reproduction steps and the smallest useful example. Please do not include credentials or private page content.

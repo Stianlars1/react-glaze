@@ -5,7 +5,7 @@ export const SITE_NAME = "React Glaze";
 export const REPOSITORY_URL = "https://github.com/Stianlars1/react-glaze";
 export const PACKAGE_URL = "https://www.npmjs.com/package/react-glaze";
 
-export const PUBLIC_ROUTES = ["/", "/showcase", "/components"] as const;
+export const PUBLIC_ROUTES = ["/", "/showcase", "/components", "/guides"] as const;
 type PublicRoute = (typeof PUBLIC_ROUTES)[number];
 
 const pages = {
@@ -17,6 +17,11 @@ const pages = {
   "/components": {
     title: "Studio",
     description: "Try liquid glass in React. Drag a live lens, compare a reference, tune dispersion and motion, then copy the JSX.",
+  },
+  "/guides": {
+    title: "Guides",
+    description:
+      "Copy a liquid glass button, link, slider, switch, navbar or panel for React. Runnable recipes with native elements, plus every prop, default and range.",
   },
   "/showcase": {
     title: "Showcase - Roam",

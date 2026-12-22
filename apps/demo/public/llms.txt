@@ -1,47 +1,68 @@
 # React Glaze
 
-> react-glaze is the MIT-licensed React 19 package for liquid glass in React and Next.js. Version 0.4.3 restores the blur of rough glass, recovers after a lost GPU and makes pressLift grow around the center. The same pressLift value lifts more than in 0.4.2: use about 0.14 on a button and 1 on a slider thumb. The slider-study preset is available since 0.4.1. Use the public ESM entrypoint and native elements.
+> react-glaze is an MIT-licensed React 19 package for liquid glass in React and Next.js. This file describes version 0.4.3. It is the short entry point. The full guide has every prop and complete code for a button, link, slider, switch, navbar and panel.
 
-## Canonical sources
+## Read next
 
-- [API and limitations](https://github.com/Stianlars1/react-glaze/blob/main/packages/react/README.md)
-- [Integration and migration](https://github.com/Stianlars1/react-glaze/blob/main/docs/adoption.md)
-- [Types](https://github.com/Stianlars1/react-glaze/blob/main/packages/react/src/types.ts)
-- [Component guide](https://github.com/Stianlars1/react-glaze/blob/main/docs/components.md)
-- [Studio with copyable JSX](https://react-glaze.app/components)
-- [Slider and local image comparison](https://react-glaze.app/components?component=glass&study=slider)
+- [Complete guide for agents](https://react-glaze.app/llms-full.txt): all recipes with code, all props with type, default, range and effect, and how to choose a preset. Read it before you build a control.
+- [Guides](https://react-glaze.app/guides): the same recipes running in the browser
+- [Studio](https://react-glaze.app/components): change the material and copy the JSX
+- [Upgrade guide](https://github.com/Stianlars1/react-glaze/blob/main/docs/adoption.md)
+- [API and limits](https://github.com/Stianlars1/react-glaze/blob/main/packages/react/README.md)
 - [npm](https://www.npmjs.com/package/react-glaze)
 
-## Start here
+## Start
 
-Install react-glaze using the project's package manager. Check the resolved version and its declarations. Prefer the installed contract over examples from a newer branch. No provider, global stylesheet or Three.js runtime installation is required.
+Install `react-glaze` with the project's package manager. No provider, stylesheet or Three.js is needed. Check the installed version. Its type declarations win over this file.
 
 ```tsx
-'use client'
-import { LiquidGlass } from 'react-glaze'
+"use client";
+import { LiquidGlass } from "react-glaze";
 
 export function Save({ onSave }: { onSave: () => void }) {
   return (
-    <LiquidGlass as="button" type="button" shape="pill" preset="liquid"
-      pressLift={0.14} onClick={onSave} style={{ padding: '12px 24px' }}>
+    <LiquidGlass
+      as="button"
+      preset="frosted"
+      transmission={0.5}
+      shape="pill"
+      pressLift={0.14}
+      onClick={onSave}
+      style={{
+        padding: "14px 22px",
+        border: 0,
+        color: "#111",
+        background: "rgb(255 255 255 / 0.8)", // Shown when there is no GPU.
+      }}
+    >
       Save
     </LiquidGlass>
-  )
+  );
 }
 ```
 
-## Decisions
+Put it over a picture, inside a parent with an opaque background color. On a plain background the glass has nothing to bend.
 
-- LiquidGlass is a div by default. Use as="button" for actions and as="a" with href for navigation. Keep keyboard behavior and accessible labels. Never nest interactive elements.
-- LiquidGlassMenu, LiquidGlassActions, LiquidGlassGroup and LiquidGlassSurface support morphing controls. Their physical renderer and motion props differ from LiquidGlass.
-- Use preset="slider-study" for a clear pill with responsive light and no layer shadow. It preserves your content and dimensions. The track, its shadow and drag behavior belong to the studio example.
-- Start with preset="liquid" for responsive edges, "prism" for stronger separation, "quiet" for restrained controls or "frosted" for softer backgrounds. Use preset="reference" to retain the former default. "optical-type" and "optical-flow" preserve the earlier optical lens.
-- LiquidGlass defaults to engine="contour" with WebGPU and a WebGL2 fallback. engine="physical" selects the classic path. Match the old material explicitly when needed. Keep contentMode="sharp" for text and controls.
-- jelly and pressLift range from 0 to 1 and start at 0. Try jelly={0.2} on a translated lens. It does not implement dragging. Try pressLift={0.14} on a native button, or 1 on a slider thumb. Do not apply lift to links or panels. edgeLight ranges from 0 to 2. dispersion starts at 0.005 on liquid. rimLight is a separate decorative option.
-- Use a bounded, opaque parent with real content behind the glass. Automatic capture is asynchronous. Exclude overlays with data-liquid-overlay. A moving image and a moving lens have different costs.
-- For a controlled dynamic canvas use a stable getBackdrop callback on sharp Contour surfaces. Return { image, bounds, revision } or null. Supply an origin-clean HTMLCanvasElement or decoded HTMLImageElement and its painted viewport rectangle in CSS pixels. Increment revision on pixel changes. Moving the rectangle does not require a texture upload. The callback runs on visible animation frames. Share it across lenses on the same plane.
-- Preserve readable fallback styles. Test disabled, focus, keyboard, reduced motion, loading, errors and rapid transitions on a real browser. Check that the image inside the lens stays aligned. Callback rate alone cannot prove correct glass. Never assume arbitrary cross-origin pixels, video, masks, perspective, iframes or closed shadow trees are captured correctly.
+## Rules
 
-## Upgrade review
+- Use the real element: `as="button"` for an action, `as="a"` with href for navigation. For a slider or switch, layer the glass thumb with a native input. For a navbar, wrap the glass in nav.
+- Never nest interactive elements, and do not put glass on glass.
+- Use glass for the few controls that float above the content. Keep long text, forms, tables and lists solid.
+- Give every surface a readable CSS background as a fallback, and a visible focus style.
+- pressLift only works with `as="button"`. About 0.14 suits a button. Reduced motion turns it off.
+- The glass copies the page behind it a little late. When the background changes while the glass is visible, as in a slider, use getBackdrop.
 
-Inventory imports, wrappers, generated snippets and presets. Update the lockfile using the existing package manager. Compare screenshots and interactions before and after. Scope changes to necessary controls. Report chosen presets, remaining classic consumers, browser evidence and any unverified devices.
+## Choose a look
+
+- Text on glass: `preset="frosted" transmission={0.5}` with #111 text. For a dark interface: `preset="frosted" color="#737373"` with white text.
+- Clear glass over a photo, for a symbol or a short label: `preset="liquid"`, which is the default.
+- Slider or switch thumb: `preset="slider-study"`.
+- All eight presets are compared in the complete guide.
+
+## Other components
+
+LiquidGlassMenu turns a button into a menu. LiquidGlassActions opens separate buttons from one trigger. LiquidGlassGroup and LiquidGlassSurface build custom shapes that melt together.
+
+## Limits
+
+Cross-origin images without CORS, video, iframes, masks and perspective are not copied correctly. Desktop Chrome, Firefox and Safari are the targets. iPhone Safari is experimental. Test the result in a real browser.

@@ -1,0 +1,35 @@
+.panel {
+  box-sizing: border-box;
+  width: min(100%, 340px);
+  padding: 20px;
+  /* Visible until the glass is drawn, and when it cannot be drawn. */
+  background: rgb(255 255 255 / 0.85);
+  color: #111;
+  font: 400 16px/1.5 system-ui, sans-serif;
+}
+.title {
+  margin: 0 0 4px;
+  font-size: 20px;
+  font-weight: 650;
+  line-height: 1.2;
+}
+.panel p {
+  margin: 0 0 16px;
+}
+/* Controls on the panel are solid: no glass on glass. Their corner is the
+   panel radius minus the padding, so the two curves stay concentric. */
+.panel button {
+  width: 100%;
+  min-height: 48px;
+  border: 0;
+  border-radius: 8px;
+  background: #0a5bd3;
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.panel button:focus-visible {
+  outline: 3px solid #111;
+  outline-offset: 3px;
+}

@@ -5,12 +5,13 @@ import sitemap from "../src/app/sitemap.ts";
 
 test("route canonicals and the sitemap agree on all query-free production URLs", () => {
   assert.equal(siteMetadata.alternates, undefined);
-  const routes = ["/", "/showcase", "/components"];
+  const routes = ["/", "/showcase", "/components", "/guides"];
   const urls = routes.map((route) => pageMetadata(route).alternates.canonical);
   assert.deepEqual(urls, [
     "https://react-glaze.app",
     "https://react-glaze.app/showcase",
     "https://react-glaze.app/components",
+    "https://react-glaze.app/guides",
   ]);
   assert.deepEqual(sitemap().map(({ url }) => url), urls);
   for (const route of routes) {
@@ -36,7 +37,7 @@ test("child metadata preserves native file image URLs, dimensions and alt text f
       images: [{ url: "https://react-glaze.app/twitter-image.png?build-hash", alt: "React Glaze" }],
     },
   };
-  for (const route of ["/showcase", "/components"]) {
+  for (const route of ["/showcase", "/components", "/guides"]) {
     const metadata = pageMetadata(route, parent);
     assert.deepEqual(metadata.openGraph.images, parent.openGraph.images);
     assert.deepEqual(metadata.twitter.images, parent.twitter.images);

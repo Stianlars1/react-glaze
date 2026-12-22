@@ -1,0 +1,1078 @@
+# React Glaze: complete guide
+
+> Every prop, preset and recipe of react-glaze 0.4.3. Short version: https://react-glaze.app/llms.txt. The recipes run on https://react-glaze.app/guides.
+
+This file is generated from the source code. Check the installed version first. If it is not 0.4.3, trust its type declarations over this file.
+
+## Setup
+
+Install `react-glaze` with the project's package manager. It needs React 19. There is no provider, no stylesheet and no Three.js to install.
+
+The recipes use CSS modules, which work without setup in Next.js and Vite. In Next.js, a file with event handlers or hooks needs "use client". The recipes already have it where it is needed. All files are written for one folder, src/recipes, with the examples in src/recipes/examples.
+
+## Rules
+
+- Give the glass something to bend. It copies the nearest ancestor with an opaque background color, so put the control over a photo, gradient or colored content inside a bounded, opaque element.
+- Use glass for the few controls that float above the content: a bar, a button, a slider thumb. Keep the content itself solid.
+- Do not put glass on glass. One surface does not see another, so the lower one disappears inside the upper one.
+- Give each surface its own readable CSS background. It shows before the glass is drawn and when WebGPU and WebGL2 are missing. The glass covers it when it is ready.
+- Use the real element: button, a, input, nav. The glass is decoration on it.
+
+## When not to use glass
+
+- Long text, tables and forms. Use a solid surface.
+- A plain, single-color background. There is nothing to bend, and a CSS background looks the same for free.
+- Many surfaces at once, such as every row in a list. Each one is drawn separately.
+- Behind video, an iframe or a cross-origin image without CORS. The browser does not let the glass read those pixels.
+- On a surface with rotation, skew or perspective. The picture in the glass is then misaligned.
+- A page-wide sticky bar over a very long page, unless you have tested it on a phone. The glass then has to copy the whole page.
+
+## Three looks
+
+| Look | Props | Text color | Use |
+| --- | --- | --- | --- |
+| Regular, light | `preset="frosted" transmission={0.5}` | #111 | Buttons, links and bars. Half of what you see is white, so #111 text keeps a contrast of at least 4.5:1 over any picture. Use 0.4 when the surface also carries a selection fill or small text. |
+| Regular, dark | `preset="frosted" color="#737373"` | #fff | The same controls in a dark interface. The gray darkens the picture enough for white text. Keep the text away from the bright rim. |
+| Clear | `preset="liquid"` | large and bold, or none | Over photos, for a symbol or a short, large label. Clear glass does not protect contrast. Check it against your lightest and darkest picture. |
+
+To follow a light and dark theme, choose the props from the theme in your own code. The glass does not read prefers-color-scheme.
+
+## Presets
+
+| Preset | Use | Differs from liquid in |
+| --- | --- | --- |
+| `liquid` | The default. Clear glass with light that follows its position. | none |
+| `slider-study` | The thumb of a slider or switch. liquid as a pill, without a shadow. | shape pill, shadowOpacity 0 |
+| `prism` | liquid with stronger color separation and edge light. Best on large, decorative surfaces. | edgeLight 1.35, dispersion 0.012 |
+| `reference` | The look from before 0.4.0, drawn by the physical renderer. Only for keeping an old design. | engine physical, lighting studio, depth 0.44, thickness 1.25, ior 1.48, dispersion 0.028 |
+| `optical-type` | A physical lens with studio light. For large type and artwork. | engine physical, shape lens, optics reference, lighting studio, depth 0.44, thickness 1.25, ior 1.48, dispersion 0.028 |
+| `optical-flow` | The same lens with light that follows its position. | engine physical, shape lens, optics reference, depth 0.44, thickness 1.25, ior 1.48, dispersion 0.028 |
+| `quiet` | liquid with less bending and a softer shadow. For small, secondary controls. | depth 0.2, thickness 0.45, ior 1.25, shadowOpacity 0.08 |
+| `frosted` | Blurred glass. The starting point for anything with text on it. | roughness 0.22, thickness 0.8, dispersion 0, attenuationColor #d9e6ec |
+
+## Recipes
+
+### Scene
+
+Button, link, navbar and panel need a picture behind them. This is a bounded, opaque parent for them. The glass finds it by itself.
+
+recipes/GlassScene.tsx
+
+```tsx
+import type { ReactNode } from "react";
+import styles from "./GlassScene.module.css";
+
+type Props = {
+  /** A photo or other artwork, such as <img alt="" src="..." />. */
+  backdrop: ReactNode;
+  children: ReactNode;
+};
+
+export function GlassScene({ backdrop, children }: Props) {
+  return (
+    <div className={styles.scene}>
+      <div className={styles.backdrop}>{backdrop}</div>
+      <div className={styles.content}>{children}</div>
+    </div>
+  );
+}
+```
+
+recipes/GlassScene.module.css
+
+```css
+.scene {
+  position: relative;
+  overflow: hidden;
+  border-radius: 24px;
+  /* Opaque: the glass copies the nearest ancestor with a solid background. */
+  background-color: #33444f;
+}
+.backdrop {
+  position: absolute;
+  inset: 0;
+}
+.backdrop img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.content {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 320px;
+  padding: 32px 16px;
+}
+```
+
+### Button
+
+A floating action over a photo or map. It lifts when pressed.
+
+- pressLift needs as="button". Use about 0.14 for a button with text. The glass grows, the label and the click area do not.
+- Reduced motion turns the lift off by itself.
+- For a submit button, pass type="submit".
+
+Do not use it: On a plain page, for the main action of a form, or for a destructive action. Use a solid button there.
+
+Place it inside GlassScene, or over your own picture.
+
+recipes/examples/ButtonExample.tsx
+
+```tsx
+"use client";
+import { useState } from "react";
+import { GlassButton } from "../GlassButton";
+
+export function ButtonExample() {
+  const [saved, setSaved] = useState(false);
+  return (
+    <GlassButton aria-pressed={saved} onClick={() => setSaved(!saved)}>
+      <span aria-hidden="true">{saved ? "★" : "☆"}</span>
+      Save place
+    </GlassButton>
+  );
+}
+```
+
+recipes/GlassButton.tsx
+
+```tsx
+"use client";
+import type { ComponentPropsWithoutRef } from "react";
+import { LiquidGlass } from "react-glaze";
+import styles from "./GlassButton.module.css";
+
+type Props = Omit<ComponentPropsWithoutRef<"button">, "color" | "onError">;
+
+export function GlassButton({ className = "", ...props }: Props) {
+  return (
+    <LiquidGlass
+      as="button"
+      type="button"
+      preset="frosted"
+      transmission={0.5}
+      shape="pill"
+      pressLift={0.14}
+      className={`${styles.button} ${className}`}
+      {...props}
+    />
+  );
+}
+```
+
+recipes/GlassButton.module.css
+
+```css
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 0 22px;
+  border: 0;
+  /* Visible until the glass is drawn, and when it cannot be drawn. */
+  background: rgb(255 255 255 / 0.8);
+  color: #111;
+  font: 600 17px/1.2 system-ui, sans-serif;
+  cursor: pointer;
+}
+.button:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 3px;
+  box-shadow: 0 0 0 9px #0a5bd3;
+}
+.button:disabled {
+  color: rgb(17 17 17 / 0.45);
+  cursor: default;
+}
+```
+
+### Link
+
+The same pill for navigation. It is a real link with an address.
+
+- Do not set pressLift on a link. It has no effect outside a button.
+- With a router link such as next/link, put the glass inside it: <Link href="/places"><LiquidGlass as="span">Places</LiquidGlass></Link>. Move the class name to the span, and use .link:hover and a:focus-visible > .link for the states.
+
+Do not use it: Inside a paragraph. Use an ordinary text link.
+
+Place it inside GlassScene, or over your own picture.
+
+recipes/examples/LinkExample.tsx
+
+```tsx
+import { GlassLink } from "../GlassLink";
+
+export function LinkExample() {
+  return (
+    <GlassLink href="/showcase">
+      Open the showcase
+      <span aria-hidden="true">→</span>
+    </GlassLink>
+  );
+}
+```
+
+recipes/GlassLink.tsx
+
+```tsx
+import type { ComponentPropsWithoutRef } from "react";
+import { LiquidGlass } from "react-glaze";
+import styles from "./GlassLink.module.css";
+
+type Props = Omit<ComponentPropsWithoutRef<"a">, "color" | "onError"> & { href: string };
+
+export function GlassLink({ className = "", ...props }: Props) {
+  return (
+    <LiquidGlass
+      as="a"
+      preset="frosted"
+      transmission={0.5}
+      shape="pill"
+      className={`${styles.link} ${className}`}
+      {...props}
+    />
+  );
+}
+```
+
+recipes/GlassLink.module.css
+
+```css
+.link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 0 22px;
+  /* Visible until the glass is drawn, and when it cannot be drawn. */
+  background: rgb(255 255 255 / 0.8);
+  color: #111;
+  font: 600 17px/1.2 system-ui, sans-serif;
+  text-decoration: none;
+}
+.link:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.link:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 3px;
+  box-shadow: 0 0 0 9px #0a5bd3;
+}
+```
+
+### Slider
+
+White at rest and clear glass while you hold it, like the slider in iOS 26. An invisible native range input does the work.
+
+- Arrow keys, Home, End, touch, forms and screen readers come from the input.
+- The thumb is 37 by 24 pixels and grows by 55% while held. CSS does the lift, because pressLift only listens to a button.
+- getBackdrop draws the track for the glass. The automatic copy of the page is always a few frames late, and the blue part would trail behind the thumb.
+- Set surface to the solid color behind the slider. Transparent pixels become black in the glass.
+- For glass at rest too, remove the cover element.
+
+Do not use it: Directly on a photo. This recipe needs a solid color behind it. Put the slider on a solid card.
+
+Place it on a solid card with the color #f2f2f7, or change the colors to match yours.
+
+recipes/examples/SliderExample.tsx
+
+```tsx
+"use client";
+import { useState } from "react";
+import { GlassSlider } from "../GlassSlider";
+
+export function SliderExample() {
+  const [volume, setVolume] = useState(40);
+  return (
+    <div style={{ width: "min(100%, 320px)" }}>
+      <GlassSlider
+        label="Volume"
+        value={volume}
+        onValueChange={setVolume}
+        surface="#f2f2f7"
+      />
+    </div>
+  );
+}
+```
+
+recipes/GlassSlider.tsx
+
+```tsx
+"use client";
+import { useCallback, useRef, type CSSProperties } from "react";
+import { LiquidGlass } from "react-glaze";
+import styles from "./GlassSlider.module.css";
+
+const FILL = "#0a7aff";
+const RAIL = "#c9c9ce";
+const THUMB = 37; // The same width as in the CSS file.
+const TRACK = 6;
+const MARGIN = 24; // Room for the lifted thumb outside the slider.
+
+type Props = {
+  label: string;
+  value: number;
+  onValueChange: (value: number) => void;
+  min?: number;
+  max?: number;
+  step?: number;
+  disabled?: boolean;
+  /** The solid color behind the slider. The glass shows this color. */
+  surface?: string;
+};
+
+export function GlassSlider({
+  label,
+  value,
+  onValueChange,
+  min = 0,
+  max = 100,
+  step = 1,
+  disabled,
+  surface = "#ffffff",
+}: Props) {
+  const input = useRef<HTMLInputElement>(null);
+  const picture = useRef<{
+    image: HTMLCanvasElement;
+    key: string;
+    revision: number;
+  }>(null);
+
+  // The glass asks for this picture on every visible frame, so the blue part
+  // follows the finger without waiting for a new capture of the page.
+  const getBackdrop = useCallback(() => {
+    if (!input.current) return null;
+    picture.current ??= {
+      image: document.createElement("canvas"),
+      key: "",
+      revision: 0,
+    };
+    const current = picture.current;
+    const box = input.current.getBoundingClientRect();
+    const { valueAsNumber } = input.current;
+    const position = max > min ? (valueAsNumber - min) / (max - min) : 0;
+    const width = box.width + MARGIN * 2;
+    const height = box.height + MARGIN * 2;
+    const key = [width, height, position, surface, devicePixelRatio].join();
+    if (key !== current.key) {
+      const { image } = current;
+      image.width = Math.round(width * devicePixelRatio);
+      image.height = Math.round(height * devicePixelRatio);
+      const context = image.getContext("2d");
+      if (!context) return null;
+      context.scale(devicePixelRatio, devicePixelRatio);
+      // Paint every pixel. The glass draws transparent pixels as black.
+      context.fillStyle = surface;
+      context.fillRect(0, 0, width, height);
+      context.beginPath();
+      context.roundRect(MARGIN, (height - TRACK) / 2, box.width, TRACK, 3);
+      context.clip();
+      context.fillStyle = RAIL;
+      context.fillRect(0, 0, width, height);
+      context.fillStyle = FILL;
+      const end = position * (box.width - THUMB) + THUMB / 2;
+      context.fillRect(0, 0, MARGIN + end, height);
+      current.key = key;
+      current.revision += 1;
+    }
+    return {
+      image: current.image,
+      revision: current.revision,
+      bounds: {
+        left: box.left - MARGIN,
+        top: box.top - MARGIN,
+        width,
+        height,
+      },
+    };
+  }, [min, max, surface]);
+
+  return (
+    <div
+      className={styles.slider}
+      style={
+        {
+          "--position": max > min ? (value - min) / (max - min) : 0,
+          "--fill": FILL,
+          "--rail": RAIL,
+        } as CSSProperties
+      }
+    >
+      {/* The native input owns pointer, touch, keyboard and form behavior. */}
+      <input
+        ref={input}
+        type="range"
+        aria-label={label}
+        className={styles.input}
+        min={min}
+        max={max}
+        step={step}
+        value={value}
+        disabled={disabled}
+        onChange={(event) => onValueChange(event.target.valueAsNumber)}
+      />
+      <span className={styles.track} aria-hidden="true" />
+      <LiquidGlass
+        as="span"
+        preset="slider-study"
+        getBackdrop={getBackdrop}
+        className={styles.thumb}
+        aria-hidden="true"
+      >
+        <span className={styles.cover} />
+      </LiquidGlass>
+    </div>
+  );
+}
+```
+
+recipes/GlassSlider.module.css
+
+```css
+.slider {
+  position: relative;
+  height: 44px;
+  direction: ltr;
+  --thumb: 37px;
+  --start: calc(var(--position) * (100% - var(--thumb)));
+}
+.input {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+  touch-action: pan-y;
+}
+/* The invisible native thumb must be as wide as the glass one. */
+.input,
+.input::-webkit-slider-thumb {
+  appearance: none;
+}
+.input::-webkit-slider-thumb {
+  width: 37px;
+  height: 44px;
+}
+.input::-moz-range-thumb {
+  width: 37px;
+  height: 44px;
+  border: 0;
+}
+.track {
+  position: absolute;
+  inset: 19px 0;
+  border-radius: 3px;
+  background: linear-gradient(var(--fill), var(--fill)) no-repeat 0 /
+    calc(var(--start) + var(--thumb) / 2) var(--rail);
+}
+.thumb {
+  position: absolute;
+  top: 10px;
+  left: var(--start);
+  width: var(--thumb);
+  height: 24px;
+  /* Seen only while held without a GPU. The glass covers it. */
+  background: rgb(255 255 255 / 0.7);
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.25);
+  transition: scale 0.4s linear(0, 0.42 14%, 0.86 28%, 1.05 42%, 1.06 52%, 1.01 72%, 1);
+}
+/* Opaque white at rest, clear glass while held, like the iOS 26 slider. */
+.cover {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: #fff;
+  box-shadow: 0 1px 5px rgb(0 0 0 / 0.22);
+  transition: opacity 0.2s;
+}
+.input:enabled:active ~ .thumb {
+  scale: 1.55;
+}
+.input:enabled:active ~ .thumb .cover {
+  opacity: 0;
+}
+.input:focus-visible ~ .thumb {
+  outline: 3px solid #0a5bd3;
+  outline-offset: 3px;
+}
+.input:disabled {
+  cursor: default;
+}
+.input:disabled ~ * {
+  opacity: 0.5;
+}
+@media (prefers-reduced-motion: reduce) {
+  .thumb {
+    transition: none;
+  }
+  .input:enabled:active ~ .thumb {
+    scale: 1;
+  }
+}
+/* High contrast: show the real native slider instead. */
+@media (forced-colors: active) {
+  .input,
+  .input::-webkit-slider-thumb {
+    appearance: auto;
+    opacity: 1;
+  }
+  .track,
+  .thumb {
+    display: none;
+  }
+}
+```
+
+### Switch
+
+The same thumb on a native checkbox. The label is part of the click area.
+
+- Space, forms and screen readers come from the checkbox. role="switch" makes it read as on or off.
+- The track does not change while the thumb is held, so the automatic copy is fast enough and getBackdrop is not needed.
+- Give the switch a solid parent, such as a card or a settings row.
+
+Do not use it: In long settings lists with dozens of switches. Use the CSS without the glass thumb, since it looks the same at rest.
+
+Place it on a solid card with the color #f2f2f7, or change the colors to match yours.
+
+recipes/examples/SwitchExample.tsx
+
+```tsx
+"use client";
+import { useState } from "react";
+import { GlassSwitch } from "../GlassSwitch";
+
+export function SwitchExample() {
+  const [enabled, setEnabled] = useState(true);
+  return (
+    <div style={{ width: "min(100%, 320px)" }}>
+      <GlassSwitch
+        label="Notifications"
+        checked={enabled}
+        onCheckedChange={setEnabled}
+      />
+    </div>
+  );
+}
+```
+
+recipes/GlassSwitch.tsx
+
+```tsx
+"use client";
+import { LiquidGlass } from "react-glaze";
+import styles from "./GlassSwitch.module.css";
+
+type Props = {
+  label: string;
+  checked: boolean;
+  onCheckedChange: (checked: boolean) => void;
+  disabled?: boolean;
+};
+
+export function GlassSwitch({
+  label,
+  checked,
+  onCheckedChange,
+  disabled,
+}: Props) {
+  return (
+    <label className={styles.row}>
+      {label}
+      <span className={styles.switch}>
+        {/* The native checkbox is the track. It owns keyboard and form behavior. */}
+        <input
+          type="checkbox"
+          role="switch"
+          className={styles.input}
+          checked={checked}
+          disabled={disabled}
+          onChange={(event) => onCheckedChange(event.target.checked)}
+        />
+        <LiquidGlass
+          as="span"
+          preset="slider-study"
+          className={styles.thumb}
+          aria-hidden="true"
+        >
+          <span className={styles.cover} />
+        </LiquidGlass>
+      </span>
+    </label>
+  );
+}
+```
+
+recipes/GlassSwitch.module.css
+
+```css
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 44px;
+  cursor: pointer;
+}
+.switch {
+  position: relative;
+  flex: none;
+  width: 63px;
+  height: 28px;
+  direction: ltr;
+}
+.input {
+  appearance: none;
+  display: block;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  border-radius: 14px;
+  background: #c9c9ce;
+  cursor: inherit;
+  transition: background-color 0.25s;
+}
+.input:checked {
+  background: #248a3d;
+}
+.input:focus-visible {
+  outline: 3px solid #0a5bd3;
+  outline-offset: 3px;
+}
+.thumb {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 37px;
+  height: 24px;
+  /* Seen only while held without a GPU. The glass covers it. */
+  background: rgb(255 255 255 / 0.7);
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.25);
+  pointer-events: none;
+  transition:
+    scale 0.4s linear(0, 0.42 14%, 0.86 28%, 1.05 42%, 1.06 52%, 1.01 72%, 1),
+    translate 0.3s cubic-bezier(0.2, 0, 0, 1);
+}
+.input:checked + .thumb {
+  translate: 22px;
+}
+/* Opaque white at rest, clear glass while held, like the iOS 26 switch. */
+.cover {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: #fff;
+  box-shadow: 0 1px 5px rgb(0 0 0 / 0.22);
+  transition: opacity 0.2s;
+}
+.row:active .input:enabled + .thumb {
+  scale: 1.55;
+}
+.row:active .input:enabled + .thumb .cover {
+  opacity: 0;
+}
+.row:has(.input:disabled) {
+  opacity: 0.5;
+  cursor: default;
+}
+@media (prefers-reduced-motion: reduce) {
+  .thumb {
+    transition: none;
+  }
+  .row:active .input:enabled + .thumb {
+    scale: 1;
+  }
+}
+/* High contrast: show the real native checkbox instead. */
+@media (forced-colors: active) {
+  .input {
+    appearance: auto;
+  }
+  .thumb {
+    display: none;
+  }
+}
+```
+
+### Navbar pill
+
+One glass surface that holds ordinary links. The current page has a plain fill.
+
+- nav is not a value for as, so wrap the glass in a nav element.
+- aria-current marks the page for screen readers and for the style.
+- The pill is sticky and stays inside its parent. Place it as a direct child of the section it should follow.
+- With a client router, replace the a element with the router's link.
+
+Do not use it: With more than about five items, or when the labels do not fit on a phone. Use LiquidGlassMenu instead.
+
+Place it inside GlassScene, or over your own picture.
+
+recipes/examples/NavbarExample.tsx
+
+```tsx
+import { GlassNavbar } from "../GlassNavbar";
+
+const items = [
+  { href: "/guides", label: "Guides" },
+  { href: "/components", label: "Studio" },
+  { href: "/showcase", label: "Showcase" },
+];
+
+export function NavbarExample() {
+  return <GlassNavbar label="Example" items={items} current="/guides" />;
+}
+```
+
+recipes/GlassNavbar.tsx
+
+```tsx
+import { LiquidGlass } from "react-glaze";
+import styles from "./GlassNavbar.module.css";
+
+type Props = {
+  label: string;
+  items: readonly { href: string; label: string }[];
+  /** The href of the current page. */
+  current: string;
+};
+
+export function GlassNavbar({ label, items, current }: Props) {
+  return (
+    <nav aria-label={label} className={styles.nav}>
+      <LiquidGlass
+        preset="frosted"
+        transmission={0.4}
+        shape="pill"
+        className={styles.pill}
+      >
+        {items.map((item) => (
+          <a
+            key={item.href}
+            href={item.href}
+            aria-current={item.href === current ? "page" : undefined}
+            className={styles.item}
+          >
+            {item.label}
+          </a>
+        ))}
+      </LiquidGlass>
+    </nav>
+  );
+}
+```
+
+recipes/GlassNavbar.module.css
+
+```css
+.nav {
+  position: sticky;
+  top: 16px;
+  z-index: 10;
+  display: flex;
+  justify-content: center;
+  /* Only the pill takes clicks, not the empty space beside it. */
+  pointer-events: none;
+}
+.pill {
+  display: flex;
+  max-width: 100%;
+  padding: 4px;
+  /* Visible until the glass is drawn, and when it cannot be drawn. */
+  background: rgb(255 255 255 / 0.8);
+  color: #111;
+  font: 600 15px/1.2 system-ui, sans-serif;
+  pointer-events: auto;
+}
+.item {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: 22px;
+  color: inherit;
+  text-decoration: none;
+}
+.item:hover {
+  background: rgb(0 0 0 / 0.06);
+}
+/* The selection is a plain fill. Do not put glass on glass. */
+.item[aria-current] {
+  background: rgb(0 0 0 / 0.12);
+}
+.item:focus-visible {
+  outline: 3px solid #0a5bd3;
+  outline-offset: -3px;
+}
+@media (max-width: 400px) {
+  .item {
+    padding: 0 13px;
+  }
+}
+@media (forced-colors: active) {
+  .item[aria-current] {
+    outline: 2px solid;
+    outline-offset: -4px;
+  }
+}
+```
+
+### Card or panel
+
+A short card over a photo or map, with a solid button in it.
+
+- Leave jelly and pressLift at 0. A panel should not move when you touch it.
+- The corner of the button is the panel radius minus the padding: 28 - 20 = 8. The curves then follow each other.
+- A lower transmission makes the panel whiter. 0.4 suits body text.
+
+Do not use it: For cards in a feed, dialogs with forms, or more than a few lines of text. Use a solid surface.
+
+Place it inside GlassScene, or over your own picture.
+
+recipes/examples/PanelExample.tsx
+
+```tsx
+"use client";
+import { useState } from "react";
+import { GlassPanel } from "../GlassPanel";
+
+export function PanelExample() {
+  const [added, setAdded] = useState(false);
+  return (
+    <GlassPanel title="Funningur">
+      <p>A village between steep green hills.</p>
+      <button type="button" onClick={() => setAdded(!added)}>
+        {added ? "Remove from trip" : "Add to trip"}
+      </button>
+    </GlassPanel>
+  );
+}
+```
+
+recipes/GlassPanel.tsx
+
+```tsx
+import { useId, type ReactNode } from "react";
+import { LiquidGlass } from "react-glaze";
+import styles from "./GlassPanel.module.css";
+
+type Props = { title: string; children: ReactNode };
+
+export function GlassPanel({ title, children }: Props) {
+  const id = useId();
+  return (
+    <LiquidGlass
+      as="section"
+      preset="frosted"
+      transmission={0.4}
+      shape="rounded"
+      radius={28}
+      aria-labelledby={id}
+      className={styles.panel}
+    >
+      <h3 id={id} className={styles.title}>
+        {title}
+      </h3>
+      {children}
+    </LiquidGlass>
+  );
+}
+```
+
+recipes/GlassPanel.module.css
+
+```css
+.panel {
+  box-sizing: border-box;
+  width: min(100%, 340px);
+  padding: 20px;
+  /* Visible until the glass is drawn, and when it cannot be drawn. */
+  background: rgb(255 255 255 / 0.85);
+  color: #111;
+  font: 400 16px/1.5 system-ui, sans-serif;
+}
+.title {
+  margin: 0 0 4px;
+  font-size: 20px;
+  font-weight: 650;
+  line-height: 1.2;
+}
+.panel p {
+  margin: 0 0 16px;
+}
+/* Controls on the panel are solid: no glass on glass. Their corner is the
+   panel radius minus the padding, so the two curves stay concentric. */
+.panel button {
+  width: 100%;
+  min-height: 48px;
+  border: 0;
+  border-radius: 8px;
+  background: #0a5bd3;
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.panel button:focus-visible {
+  outline: 3px solid #111;
+  outline-offset: 3px;
+}
+```
+
+## LiquidGlass props
+
+All ordinary attributes, events and refs of the chosen element also work. Numbers outside the range are moved to the nearest limit. Other invalid values fall back to the preset. The default column is for `preset="liquid"`.
+
+| Prop | Type | Default | Range | Effect | When to change it |
+| --- | --- | --- | --- | --- | --- |
+| `as` | `"div" \| "button" \| "a" \| "span" \| "section" \| "article"` | `"div"` |  | The native element that becomes the glass surface. | Always choose the real one: button for an action, a for navigation. For nav, form or input, wrap or layer the glass instead. |
+| `preset` | `"liquid" \| "slider-study" \| "prism" \| "reference" \| "optical-type" \| "optical-flow" \| "quiet" \| "frosted"` | `"liquid"` |  | Starting values for all the material props below. | Choose this first. Any prop you set yourself overrides it. |
+| `shape` | `"rounded" \| "rectangle" \| "pill" \| "circle" \| "square" \| "ellipse" \| "lens"` | `"rounded"` |  | The outline. circle and square also set a 1:1 aspect ratio. | pill for controls, rounded for panels. Your own CSS border-radius also works. |
+| `radius` | `number` | `32` | 0 to 1000 | Corner radius in pixels. Only for shape="rounded". | To match your cards. For percentages or unequal corners, use CSS border-radius. |
+| `width` | `number \| string` |  |  | Sets the CSS width. | Rarely. Ordinary CSS and padding do the same. |
+| `height` | `number \| string` |  |  | Sets the CSS height. Not together with width on circle and square. | Rarely. Ordinary CSS and padding do the same. |
+| `enabled` | `boolean` | `true` |  | Shows or hides the glass. The element and its content stay. | To offer a setting without glass, or to test the fallback. It does not disable a button. |
+| `getBackdrop` | `() => GlassBackdrop \| null` |  |  | Supplies the picture behind the glass as { image, bounds, revision }, or null to hide the glass. Called on every visible frame. Contour only. Needs contentMode="sharp". | When the background moves or changes while the glass is visible, such as a slider track. Paint every pixel, since transparent pixels become black. Raise revision when the pixels change. Keep the callback stable with useCallback. |
+| `pressLift` | `number` | `0` | 0 to 1 | How much the glass grows while pressed, with a spring. At 1 it grows by 55%. Contour only. Needs as="button". The label and the click area keep their size. Off with reduced motion. | About 0.14 on a button with text, 1 on a button that is a slider thumb. Leave at 0 elsewhere. |
+| `jelly` | `number` | `0` | 0 to 1 | Stretches the glass while it moves across the page. Contour only. Off with reduced motion. | About 0.2 on a surface people drag. It does not add the dragging. |
+| `edgeLight` | `number` | `1` | 0 to 2 | Strength of the colored light along the side and the lower edge. Contour only. | Lower it when the edge distracts from small text. Raise it on large, decorative surfaces. |
+| `rimLight` | `boolean \| Partial<RimLightSettings>` | `false` |  | Adds a thin white highlight that follows the mouse. true uses the defaults in the next table. | For one or two important controls on desktop. Touch and reduced motion get a fixed light. |
+| `roughness` | `number` | `0.015` | 0 to 1 | Blurs what is behind the glass. | 0.015 is clear, 0.1 to 0.25 is frosted. Raise it when a busy picture makes text hard to read. |
+| `transmission` | `number` | `1` | 0 to 1 | How much of the background comes through. The rest is filled with color. | The main control for contrast. Lower it to 0.5 with white and use dark text. |
+| `color` | `string` | `"#ffffff"` |  | Multiplies the background, and fills the part that transmission leaves out. Six-digit hex only. | Gray darkens the glass for white text. A brand color tints it. |
+| `thickness` | `number` | `0.64` | 0 to 3 | How far the edge bends the background. | Lower it to about 0.45 on small controls. Raise it on large ones. |
+| `ior` | `number` | `1.29` | 1 to 2.333 | Refraction index. Bends the edge more, together with thickness. | Rarely. Change thickness first. 1 gives no bending in Contour. |
+| `depth` | `number` | `0.21` | 0.04 to 1 | Height of the curved edge. A higher value bends more. | Rarely. Change thickness first. |
+| `dispersion` | `number` | `0.005` | 0 to 0.25 | Splits colors at the edge, like a prism. | 0.005 to 0.02. Use 0 when color fringes disturb text or a brand color. |
+| `shadowOpacity` | `number` | `0.16` | 0 to 0.5 | Strength of the shadow under the glass. | Use 0 for a thumb, or when your own CSS makes the shadow. Raise it over a light background. |
+| `exposure` | `number` | `1` | 0.25 to 2 | Brightness of the background seen through the glass. | Slightly below 1 to calm a bright photo. For contrast, use color or transmission. |
+| `envMapIntensity` | `number` | `1` | 0 to 3 | Strength of the white reflections along the rim. | Lower it when the rim is too bright on a dark page. |
+| `clearcoat` | `number` | `1` | 0 to 1 | Strength of the glossy top layer in the reflections. | Lower it for a more matte edge. |
+| `clearcoatRoughness` | `number` | `0.06` | 0 to 1 | Softens the glossy layer. In Contour it only makes the reflection weaker. | Rarely. |
+| `attenuationColor` | `string` | `"#b6e6e7"` |  | Color the light takes on inside the glass. Six-digit hex only. | For a faint tint. In Contour it is only visible when attenuationDistance is close to 0.1. Use color for a clear tint. |
+| `attenuationDistance` | `number` | `16` | 0.1 to 100 | How far light travels before it takes on attenuationColor. Lower is stronger. | Only together with attenuationColor. |
+| `lighting` | `"studio" \| "responsive"` | `"responsive"` |  | responsive moves the reflections with the position on the page. studio keeps them fixed. | studio when several surfaces must look identical. |
+| `optics` | `"smooth" \| "reference"` | `"smooth"` |  | smooth follows the CSS shape. reference uses the lens from the original study. Physical renderer only. | Leave it to the optical presets. |
+| `engine` | `"contour" \| "physical"` | `"contour"` |  | contour uses WebGPU, or WebGL2 when WebGPU is missing. physical is the older renderer. | Only to keep a design from before 0.4.0. |
+| `contentMode` | `"sharp" \| "refracted"` | `"sharp"` |  | sharp keeps your content above the glass. refracted bends it too, and is experimental. | Keep sharp for text and controls. |
+| `maxDpr` | `number` | `2` | 0.5 to 2 | Upper limit for the pixel density of the glass. | Lower it to about 1.5 on a very large surface that is slow. Below 1 looks pixelated. |
+| `onReady` | `() => void` |  |  | Called when the glass is first drawn, and again after recovery. | To fade something in. Never hide content while you wait for it. |
+| `onError` | `(error: Error) => void` |  |  | Called when the copy or the drawing fails. The glass is hidden and the element stays. | For logging. Your CSS background is the fallback. |
+| `onMetrics` | `(metrics: GlassMetrics) => void` |  |  | Reports counters about twice per second, including which backend is used. | While measuring. Leave it out in production. |
+
+### rimLight object
+
+| Prop | Type | Default | Range | Effect | When to change it |
+| --- | --- | --- | --- | --- | --- |
+| `mode` | `"static" \| "pointer"` | `"pointer"` |  | pointer follows the mouse. static stays at the upper left. | static for a calm edge. |
+| `onLeave` | `"return" \| "hold"` | `"return"` |  | return goes back to the upper left. hold keeps the last direction. | hold when the pointer often moves between nearby controls. |
+| `strength` | `number` | `0.95` | 0 to 1 | Opacity of the highlight. | Lower it over light pictures. |
+| `width` | `number` | `1.8` | 0.5 to 4 | Width of the highlight in pixels. | About 1 on small controls. |
+| `reach` | `number` | `100` | 0 to 220 | How far from the surface the mouse still affects it, in pixels. | Lower it when several lit surfaces are close together. |
+| `response` | `number` | `0.14` | 0.06 to 0.3 | How slowly the light follows the mouse, in seconds. | Rarely. |
+
+## Morphing components
+
+LiquidGlassMenu turns a button into a menu panel. LiquidGlassActions opens separate buttons from one trigger. LiquidGlassGroup and LiquidGlassSurface are the parts they are built from. Keyboard, focus and dismissal are included in the first two.
+
+```tsx
+"use client";
+import { LiquidGlassMenu } from "react-glaze";
+
+export function DocumentMenu() {
+  return (
+    <LiquidGlassMenu
+      label="Document"
+      appearance="labels"
+      direction="bottom"
+      items={[
+        { id: "save", label: "Save", onSelect: () => console.log("Save") },
+        { id: "share", label: "Share", onSelect: () => console.log("Share") },
+      ]}
+    />
+  );
+}
+```
+
+### Shared options
+
+LiquidGlassMenu, LiquidGlassActions and LiquidGlassGroup all take these.
+
+| Prop | Type | Default | Range | Effect | When to change it |
+| --- | --- | --- | --- | --- | --- |
+| `material` | `GlassGroupMaterial` |  |  | Material props for all surfaces in the group, including preset and enabled. These components always use the physical renderer. | To match the rest of the page. Contour props such as edgeLight are not available here. |
+| `motion` | `GlassMotionOptions` |  |  | { duration, bounce }. Duration in milliseconds from 100 to 3000, default 500. Bounce from 0 to 1, default 0.5. | Shorter and with less bounce for tools people use often. |
+| `connection` | `number` | `12` | 0 to 48 | Distance in pixels at which nearby surfaces melt together. | 0 keeps them separate. |
+| `refraction` | `number` | `1` | 0 to 3 | Multiplies the material's thickness. | 0 removes the bending and keeps the light. |
+| `reducedMotion` | `boolean` | `false` |  | Forces reduced motion. The system setting is always respected. | When your app has its own motion setting. |
+| `backdrop` | `RefObject<HTMLElement \| null>` |  |  | Ref to the element behind the group. Without it, the nearest opaque ancestor is used. | When the wrong background shows in the glass. |
+| `onReady` | `() => void` |  |  | Called when the glass is drawn. | For testing or a fade. |
+| `onError` | `(error: Error) => void` |  |  | Called when drawing fails. The native buttons stay usable. | For logging. |
+| `onPlaybackUpdate` | `(state: GlassPlaybackState) => void` |  |  | Reports time and state of the animation, up to once per frame. | Only for animation tools. |
+
+### LiquidGlassMenu and LiquidGlassActions
+
+| Prop | Type | Default | Range | Effect | When to change it |
+| --- | --- | --- | --- | --- | --- |
+| `label` | `string` |  |  | Accessible name of the trigger. Required. | Always. |
+| `items` | `readonly GlassAction[]` |  |  | Up to six actions: { id, label, icon?, content?, disabled?, onSelect? }. Required. | Always. Icons and content must not contain links or buttons. |
+| `trigger` | `ReactNode` |  |  | Content of the trigger, not a button. | To replace the default symbol. |
+| `open` | `boolean` |  |  | Open state controlled by you. | Together with onOpenChange. |
+| `defaultOpen` | `boolean` |  |  | Open state at first render. | When the component keeps its own state. |
+| `onOpenChange` | `(open: boolean) => void` |  |  | Called when the menu wants to open or close. | With open, or to react to changes. |
+| `triggerSize` | `number` | `72` | 44 to 100 | Diameter of the trigger in pixels. | To match nearby controls. |
+| `appearance` | `"icons" \| "labels"` | `"icons"` |  | Shows icons, or icons with labels. | labels when an icon can be misunderstood. |
+| `direction` | `"left" \| "top" \| "right" \| "bottom"` | `"top"` |  | The side the actions open toward. It adapts when there is no room. | To keep important content visible. |
+| `className` | `string` |  |  | Class on the root. | For placement. |
+| `style` | `CSSProperties` |  |  | Style on the root. | For placement. |
+| `triggerClassName` | `string` |  |  | Class on the trigger. | For text and color. |
+| `itemClassName` | `string` |  |  | Class on each action. | For text and color. |
+| `disabled` | `boolean` |  |  | Disables the trigger. | When no action is available. |
+| `externalControls` | `RefObject<HTMLElement \| null>` |  |  | Ref to one element whose controls do not close the menu. | For a toolbar that operates the menu. |
+| `boundary` | `RefObject<HTMLElement \| null>` |  |  | Ref to an element the menu must fit inside. Default is the visible page. | Inside a preview or a map. |
+
+### LiquidGlassActions only
+
+| Prop | Type | Default | Range | Effect | When to change it |
+| --- | --- | --- | --- | --- | --- |
+| `layout` | `"row" \| "column" \| "fan"` | `"fan"` |  | Arrangement of the actions. | row in toolbars, fan in a corner. |
+| `distance` | `number` | `0` | -160 to 120 | Moves all actions away from the trigger, in pixels. Negative is closer. | To fine-tune the spacing. |
+| `actionSize` | `number` | `56` | 44 to 100 | Size of each action in pixels. Labels can make it wider. | Keep at least 44 for touch. |
+
+### LiquidGlassGroup only
+
+| Prop | Type | Default | Range | Effect | When to change it |
+| --- | --- | --- | --- | --- | --- |
+| `width` | `number` |  |  | Width of the group in pixels. Required. | Always. |
+| `height` | `number` |  |  | Height of the group in pixels. Required. | Always. |
+| `surfaces` | `readonly GlassSurface[]` |  |  | Up to eight { id, x, y, width, height, radius? }. x and y are the center in pixels. Required. | Change the values to animate. Width and height 0 hide a surface. |
+| `initialSurfaces` | `readonly GlassSurface[]` |  |  | Where the first animation starts. | For an entrance. |
+| `onFrame` | `(frame: GlassMorphFrame) => void` |  |  | Called with the geometry of each frame. | To move something along with the glass. |
+| `onMotionComplete` | `() => void` |  |  | Called when the animation ends. | To continue a sequence. |
+
+### LiquidGlassSurface
+
+| Prop | Type | Default | Range | Effect | When to change it |
+| --- | --- | --- | --- | --- | --- |
+| `as` | `"div" \| "button" \| "a" \| "span" \| "section" \| "article"` | `"div"` |  | The native element of the surface. | button for actions. |
+| `surfaceId` | `string` |  |  | The id of the geometry in surfaces. Required. | Always. |
+| `contentScale` | `"follow" \| "fixed"` | `"follow"` |  | follow scales the content with the glass. fixed keeps its final size. | fixed for text. |
+
+Behavior, playback and limits: https://github.com/Stianlars1/react-glaze/blob/main/docs/components.md
+
+## Check the result
+
+- Look at the glass over your lightest and darkest background.
+- Use only the keyboard. Focus must be visible on every control.
+- Turn on reduced motion. The lift must stop.
+- Set enabled={false} on the surface. The control must still be readable and work.
+- Test in Safari as well as Chrome. iPhone Safari is experimental.

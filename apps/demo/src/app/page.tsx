@@ -28,6 +28,9 @@ export default async function Home({
           <span>React Glaze</span>
         </Link>
         <nav className="landing-resources" aria-label="Project resources">
+          <Link className="landing-resource-link" href="/guides">
+            Guides
+          </Link>
           <ResourceLink destination="github" className="landing-resource-link" href={REPOSITORY_URL}>
             GitHub
           </ResourceLink>

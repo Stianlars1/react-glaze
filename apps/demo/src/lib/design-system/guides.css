@@ -1,0 +1,177 @@
+/* Not .components-page: its focus rules would override the recipes. */
+.guides-page {
+  max-width: var(--width-wide);
+  margin-inline: auto;
+  padding: 0 clamp(var(--space-4), 4.4vw, var(--space-8)) var(--space-6);
+  font-family: "Helvetica Neue", Arial, sans-serif;
+}
+.guides-page > :not(main) :focus-visible,
+.guides-page :is(p, .guides-contents) > a:focus-visible,
+.guides-page summary:focus-visible,
+.guides-page .components-code button:focus-visible {
+  outline: 2px solid hsl(var(--ring));
+  outline-offset: 2px;
+}
+.guides-page main {
+  line-height: var(--leading-body);
+}
+.guides-intro {
+  max-width: var(--width-prose);
+  padding-block: var(--space-6) var(--space-4);
+}
+.guides-page h2 {
+  font-size: 1.6rem;
+  font-weight: 500;
+  letter-spacing: var(--tracking-display);
+  margin-bottom: var(--space-3);
+}
+.guides-intro h2 {
+  font-size: clamp(1.85rem, 3vw, 2.5rem);
+}
+.guides-page h3 {
+  font-size: 1.1rem;
+  font-weight: 500;
+}
+.guides-section > h3 {
+  margin-block: var(--space-7) var(--space-3);
+}
+.guides-intro p,
+.guides-summary,
+.guides-hint {
+  color: hsl(var(--muted-foreground));
+  max-width: var(--width-prose);
+}
+.guides-intro p + p {
+  margin-top: var(--space-3);
+}
+.guides-summary {
+  margin-bottom: var(--space-5);
+}
+.guides-contents {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-5);
+  margin-top: var(--space-4);
+  font-size: 0.9rem;
+}
+.guides-contents a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+.guides-section {
+  padding-top: var(--space-8);
+  scroll-margin-top: 0;
+}
+.guides-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: var(--space-7);
+  margin-top: var(--space-5);
+}
+.guides-list {
+  display: grid;
+  gap: var(--space-3);
+  max-width: var(--width-prose);
+  padding-left: var(--space-4);
+  font-size: 0.95rem;
+}
+.guides-avoid {
+  margin-top: var(--space-5);
+  padding-top: var(--space-4);
+  border-top: var(--border-width) solid hsl(var(--border));
+  font-size: 0.95rem;
+}
+.guides-avoid strong {
+  display: block;
+  font-weight: 600;
+}
+.guides-hint {
+  margin-block: var(--space-4);
+  font-size: 0.95rem;
+}
+/* A light card in both themes. The slider paints the same color in its glass. */
+.guides-surface {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  align-items: center;
+  justify-content: center;
+  min-height: 200px;
+  padding: var(--space-6) var(--space-5);
+  border-radius: 24px;
+  background: #f2f2f7;
+  color: #111;
+}
+.guides-surface > p {
+  font-size: 0.85rem;
+  color: #55555c;
+}
+.guides-file {
+  border-bottom: var(--border-width) solid hsl(var(--border));
+}
+.guides-file summary {
+  padding-block: var(--space-3);
+  min-height: 44px;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+.guides-file[open] {
+  padding-bottom: var(--space-4);
+}
+.guides-page .components-code {
+  min-width: 0;
+  margin-top: 0;
+}
+.guides-page .components-code button {
+  min-height: 44px;
+}
+.guides-props {
+  list-style: none;
+  padding: 0;
+}
+.guides-props > li {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: var(--space-2) var(--space-7);
+  padding-block: var(--space-4);
+  border-top: var(--border-width) solid hsl(var(--border));
+  font-size: 0.95rem;
+}
+.guides-props div:first-child {
+  display: grid;
+  gap: var(--space-1);
+  align-content: start;
+  font-size: 0.85rem;
+  color: hsl(var(--muted-foreground));
+}
+.guides-props div:first-child strong {
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: hsl(var(--foreground));
+}
+.guides-props code {
+  font-size: 0.8rem;
+  overflow-wrap: anywhere;
+}
+.guides-props .guides-prop-name {
+  font-size: 0.95rem;
+  color: hsl(var(--foreground));
+}
+.guides-props p + p {
+  margin-top: var(--space-1);
+  color: hsl(var(--muted-foreground));
+}
+@media (max-width: 48rem) {
+  .guides-section {
+    padding-top: var(--space-7);
+  }
+  .guides-columns,
+  .guides-props > li {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-5);
+  }
+  .guides-props > li {
+    gap: var(--space-2);
+  }
+}
